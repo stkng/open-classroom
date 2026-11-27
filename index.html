@@ -144,6 +144,8 @@ label.check input{width:22px;height:22px;margin:0}
 .tone-good{background:var(--ok-soft);color:var(--ok)}
 .tone-mid{background:var(--warn-soft);color:var(--warn)}
 .tone-bad{background:var(--absent-soft);color:var(--absent)}
+.term-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.term-bar select{min-height:40px}
 .banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;background:var(--info-soft);color:var(--info);border:1px solid transparent}
 .banner.warn{background:var(--warn-soft);color:var(--warn)}
 .banner.bad{background:var(--absent-soft);color:var(--absent)}
@@ -219,6 +221,8 @@ table.data tr.inactive td{opacity:.55}
 .cal-day:hover{border-color:var(--primary)}
 .cal-day.out{opacity:.4}
 .cal-day.we{background:var(--surface-2)}
+.cal-day.hol{background:repeating-linear-gradient(135deg,var(--ok-soft) 0 8px,var(--surface) 8px 16px)}
+.hol-name{font-size:.66rem;font-weight:600;color:var(--ok);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal-day.today .dnum{background:var(--primary);color:var(--on-primary);border-radius:999px}
 .cal-day.sel{outline:2px solid var(--primary);outline-offset:-1px}
 .dnum{font-size:.8rem;font-weight:600;align-self:flex-start;min-width:22px;text-align:center;padding:1px 4px}
@@ -291,6 +295,10 @@ dialog::backdrop{background:rgba(10,15,25,.45)}
 .toast .btn{min-height:34px;background:transparent;color:inherit;border-color:currentColor}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
 .periods-table input[type=time]{min-width:110px}
+.range-row,.range-head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px;align-items:center}
+.range-head{font-size:.78rem;color:var(--muted);font-weight:600;margin-bottom:4px}
+.range-row input{padding:8px}
+@media (max-width:640px){.range-head{display:none}.range-row{grid-template-columns:1fr 1fr 44px}.range-row input:first-child{grid-column:1/-1}}
 
 @media print{
   #nav,#toasts,.head-actions,.no-print,.filters,button.btn{display:none!important}
@@ -356,6 +364,8 @@ const DEFAULT_SETTINGS = {
   remarkPos: ['Gute Mitarbeit', 'Sehr guter Beitrag', 'Hilfsbereit', 'Ordentliche Heftführung'],
   remarkNeg: ['Stört den Unterricht', 'Unaufmerksam', 'Handy benutzt', 'Arbeitet nicht mit'],
   thresholds: { forgot: 3, forgotDays: 30, unexcused: 3, noGradeDays: 42 },
+  holidays: [], // { id, name, start, end } – Ferien & freie Tage
+  terms: [],    // { id, name, start, end } – Halbjahre / Abschnitte
   lastBackup: null,
 };
 const ICONS = {
@@ -476,6 +486,46 @@ const activeClass = id => { const c = S.classes.get(id); return c && !c.archived
 const slotsFor = wd => [...S.timetable.values()].filter(t => t.weekday === wd && activeClass(t.classId)).sort((a, b) => a.period - b.period);
 const classSlots = cid => [...S.timetable.values()].filter(t => t.classId === cid);
 const dot = c => `<span class="cdot" style="background:${esc(c.color)}"></span>`;
+
+/* ---------- Holidays & terms ---------- */
+const byStart = (a, b) => a.start.localeCompare(b.start);
+const holidayOn = iso => S.settings.holidays.find(h => h.start && iso >= h.start && iso <= (h.end || h.start)) || null;
+const isSchoolDay = iso => weekdaysShown().includes(weekdayOf(iso)) && !holidayOn(iso);
+const sortedTerms = () => S.settings.terms.slice().sort(byStart);
+const termAt = iso => sortedTerms().find(t => iso >= t.start && iso <= t.end) || null;
+const getTermSel = () => { try { return localStorage.getItem('kb-term') || 'current'; } catch { return 'current'; } };
+/** Currently selected evaluation period, or null for "everything". */
+function activeRange() {
+  const sel = getTermSel();
+  if (sel === 'all' || !S.settings.terms.length) return null;
+  const t = sel === 'current' ? termAt(todayISO()) : S.settings.terms.find(x => x.id === sel);
+  return t ? { from: t.start, to: t.end, name: t.name } : null;
+}
+const inRange = (e, r) => !r || (e.date >= r.from && e.date <= r.to);
+const rangeEntries = sid => { const r = activeRange(); return studentEntries(sid).filter(e => inRange(e, r)); };
+const rangeLabel = () => { const r = activeRange(); return r ? `${r.name} (${fmtShort(r.from)}${r.from.slice(0, 4)} – ${fmtShort(r.to)}${r.to.slice(0, 4)})` : 'Gesamter Zeitraum'; };
+/** Small bar above evaluated data: which period the numbers cover, with a selector. */
+function termBar() {
+  if (!S.settings.terms.length) return `<p class="muted no-print term-bar"><small>Auswertung über den gesamten Zeitraum. Halbjahre kannst du in den <a href="#/settings">Einstellungen</a> anlegen.</small></p>`;
+  return `<div class="term-bar"><span class="muted">Zeitraum:</span>${termSelect()}<small class="muted">${esc(rangeLabel())}</small></div>`;
+}
+function termSelect() {
+  if (!S.settings.terms.length) return '';
+  const sel = getTermSel(), cur = termAt(todayISO());
+  return `<select data-change="term" aria-label="Auswertungszeitraum" style="width:auto">${opt('current', cur ? `Aktuell: ${cur.name}` : 'Aktuell (kein Abschnitt)', sel === 'current')}${sortedTerms().map(t => opt(t.id, t.name, sel === t.id)).join('')}${opt('all', 'Gesamter Zeitraum', sel === 'all')}</select>`;
+}
+const schoolYearStart = () => { const d = new Date(); return d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; };
+function easterSunday(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return toISO(new Date(y, month - 1, day));
+}
+function nationalHolidays(y) {
+  const e = easterSunday(y);
+  return [['Neujahr', `${y}-01-01`], ['Karfreitag', addDays(e, -2)], ['Ostermontag', addDays(e, 1)], ['Tag der Arbeit', `${y}-05-01`], ['Christi Himmelfahrt', addDays(e, 39)],
+    ['Pfingstmontag', addDays(e, 50)], ['Tag der Deutschen Einheit', `${y}-10-03`], ['1. Weihnachtstag', `${y}-12-25`], ['2. Weihnachtstag', `${y}-12-26`]];
+}
 function currentPeriod() {
   const m = nowMinutes(), ps = S.settings.periods;
   for (let i = 0; i < ps.length; i++) if (m < hm(ps[i].end)) return i + 1;
@@ -510,15 +560,16 @@ function adjacentLesson(cid, date, p, dir) {
   const slots = classSlots(cid);
   if (!slots.length) {
     let d = date;
-    do { d = addDays(d, dir); } while (!weekdaysShown().includes(weekdayOf(d)));
+    for (let i = 0; i < 120; i++) { d = addDays(d, dir); if (isSchoolDay(d)) break; }
     return { date: d, period: p };
   }
   const order = (a, b) => dir * (a.period - b.period);
   const same = slots.filter(s => s.weekday === weekdayOf(date) && (dir > 0 ? s.period > p : s.period < p)).sort(order);
   if (same.length) return { date, period: same[0].period };
   let d = date;
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 120; i++) {
     d = addDays(d, dir);
+    if (holidayOn(d)) continue;
     const ss = slots.filter(s => s.weekday === weekdayOf(d)).sort(order);
     if (ss.length) return { date: d, period: ss[0].period };
   }
@@ -618,8 +669,9 @@ function calGrid(ym, cellFn, dayAction, selected, extra = '', cls = '') {
   const m = +ym.slice(5, 7), t = todayISO();
   return `<div class="cal ${cls}"><div class="cal-head">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => `<div>${d}</div>`).join('')}</div>
     <div class="cal-grid">${monthDays(ym).map(iso => {
-      const c = ['cal-day', +iso.slice(5, 7) !== m && 'out', [0, 6].includes(weekdayOf(iso)) && 'we', iso === t && 'today', iso === selected && 'sel'].filter(Boolean).join(' ');
-      return `<button type="button" class="${c}" data-action="${dayAction}" data-day="${iso}" ${extra} aria-label="${fmtDate(iso)}"><span class="dnum">${+iso.slice(8)}</span>${cellFn(iso)}</button>`;
+      const hol = holidayOn(iso);
+      const c = ['cal-day', +iso.slice(5, 7) !== m && 'out', [0, 6].includes(weekdayOf(iso)) && 'we', hol && 'hol', iso === t && 'today', iso === selected && 'sel'].filter(Boolean).join(' ');
+      return `<button type="button" class="${c}" data-action="${dayAction}" data-day="${iso}" ${extra} aria-label="${fmtDate(iso)}${hol ? ' – ' + esc(hol.name) : ''}"${hol ? ` title="${esc(hol.name)}"` : ''}><span class="dnum">${+iso.slice(8)}</span>${cellFn(iso)}</button>`;
     }).join('')}</div></div>`;
 }
 
@@ -627,6 +679,8 @@ function calGrid(ym, cellFn, dayAction, selected, extra = '', cls = '') {
    Views
    ===================================================================== */
 function todayList(t) {
+  const hol = holidayOn(t);
+  if (hol) return `<p>🌴 Heute ist frei: <b>${esc(hol.name)}</b>${hol.end && hol.end !== hol.start ? ` <span class="muted">(bis ${fmtDate(hol.end)})</span>` : ''}.</p><div class="btn-row"><a class="btn sm" href="#/record">Trotzdem eine Stunde erfassen</a></div>`;
   const slots = slotsFor(weekdayOf(t));
   if (!slots.length) return `<p class="muted">Laut Stundenplan heute keine Stunden.</p><div class="btn-row"><a class="btn sm" href="#/record">Stunde erfassen</a><a class="btn sm" href="#/timetable">Stundenplan pflegen</a></div>`;
   const nowM = nowMinutes();
@@ -643,6 +697,7 @@ function unrecordedLessons(days = 14) {
   const out = [], t = todayISO(), nowM = nowMinutes();
   for (let i = days; i >= 0; i--) {
     const d = addDays(t, -i);
+    if (holidayOn(d)) continue;
     for (const s of slotsFor(weekdayOf(d))) {
       if (d < toISO(new Date(s.createdAt || 0))) continue;
       if (i === 0) { const pi = periodInfo(s.period); if (!pi || hm(pi.end) > nowM) continue; }
@@ -653,20 +708,20 @@ function unrecordedLessons(days = 14) {
 }
 function computeWarnings() {
   const th = S.settings.thresholds, t = todayISO(), since = addDays(t, -th.forgotDays), cutoff = addDays(t, -th.noGradeDays);
-  const out = [];
+  const out = [], range = activeRange();
   for (const c of classes()) {
     const studs = studentsOf(c.id);
     const missing = [];
     for (const s of studs) {
-      const es = studentEntries(s.id);
+      const all = studentEntries(s.id), es = all.filter(e => inRange(e, range));
       const fc = {};
-      for (const e of es) if (e.type === 'forgot' && e.date >= since) fc[e.category] = (fc[e.category] || 0) + 1;
+      for (const e of all) if (e.type === 'forgot' && e.date >= since) fc[e.category] = (fc[e.category] || 0) + 1;
       for (const [cat, n] of Object.entries(fc)) if (n >= th.forgot) out.push({ level: 'warn', s, c, text: `${n}× ${cat} vergessen in ${th.forgotDays} Tagen` });
       const unex = es.filter(e => e.type === 'attendance' && e.status === 'absent' && !e.excused).length;
       if (unex >= th.unexcused) out.push({ level: 'bad', s, c, text: `${unex} unentschuldigte Fehlstunden` });
       const avg = weightedAvg(es.filter(e => e.type === 'grade'));
       if (avg != null && gradeTone(c.scale, avg) === 'bad') out.push({ level: 'bad', s, c, text: `Notenschnitt ${fmtAvg(avg)}` });
-      if (!es.some(e => e.type === 'grade' && e.date >= cutoff)) missing.push(s);
+      if (!all.some(e => e.type === 'grade' && e.date >= cutoff)) missing.push(s);
     }
     if (missing.length && (c.createdAt || 0) < parseISO(cutoff).getTime()) out.push({ level: 'info', c, text: `${missing.length} ${missing.length === 1 ? 'Person' : 'Personen'} ohne Note seit ${th.noGradeDays} Tagen`, href: `#/class/${c.id}?tab=grades` });
   }
@@ -714,7 +769,7 @@ function viewDashboard() {
   const overview = cls.map(c => {
     const studs = studentsOf(c.id), ids = new Set(studs.map(s => s.id));
     const ce = es.filter(e => ids.has(e.studentId));
-    const avgs = studs.map(s => weightedAvg(studentEntries(s.id).filter(e => e.type === 'grade'))).filter(v => v != null);
+    const avgs = studs.map(s => weightedAvg(rangeEntries(s.id).filter(e => e.type === 'grade'))).filter(v => v != null);
     const avg = avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : null;
     const last = [...S.lessons.values()].filter(l => l.classId === c.id && !l.cancelled).sort((a, b) => b.date.localeCompare(a.date))[0];
     return `<tr class="click" data-action="go" data-href="#/class/${c.id}"><td><a href="#/class/${c.id}">${dot(c)} ${esc(c.name)}</a> <small class="muted">${esc(c.subject || '')}</small></td>
@@ -732,7 +787,7 @@ function viewDashboard() {
         ${open.length ? `<section class="card"><div class="card-head"><h2>Nicht erfasste Stunden</h2><span class="badge warn">${open.length}</span></div>
           <ul class="list">${open.slice(0, 8).map(o => { const c = S.classes.get(o.classId); return `<li><a class="list-link" href="${lessonHref(c.id, o.date, o.period)}"><span class="period">${o.period}.</span><span class="grow"><b>${dot(c)} ${esc(c.name)}</b><small class="muted">${fmtDate(o.date)}</small></span><span class="badge">öffnen</span></a></li>`; }).join('')}</ul>
           ${open.length > 8 ? `<p class="muted"><small>… und ${open.length - 8} weitere</small></p>` : ''}</section>` : ''}
-        <section class="card"><h2>Klassen im Überblick</h2><div class="table-wrap"><table class="data"><thead><tr><th>Klasse</th><th class="num">SuS</th><th class="num">Fehlst. 30 T.</th><th class="num">Vergessen 30 T.</th><th class="num">Ø</th><th class="num">Zuletzt</th></tr></thead><tbody>${overview}</tbody></table></div></section>
+        <section class="card"><div class="card-head"><h2>Klassen im Überblick</h2>${S.settings.terms.length ? `<small class="muted">Ø: ${esc(rangeLabel())}</small>` : ''}</div><div class="table-wrap"><table class="data"><thead><tr><th>Klasse</th><th class="num">SuS</th><th class="num">Fehlst. 30 T.</th><th class="num">Vergessen 30 T.</th><th class="num">Ø</th><th class="num">Zuletzt</th></tr></thead><tbody>${overview}</tbody></table></div></section>
       </div>
       <div class="stack">
         <section class="card"><div class="card-head"><h2>Hinweise</h2>${warnings.length ? `<span class="badge">${warnings.length}</span>` : ''}</div>
@@ -795,7 +850,8 @@ function viewLesson(cid, date, p) {
      <select data-change="lessonPeriod" aria-label="Stunde">${periodOptions(p)}</select>
      <a class="btn icon" href="${lessonHref(cid, next.date, next.period)}" title="Nächste Stunde" aria-label="Nächste Stunde">›</a>`,
     `<a class="back" href="#/class/${c.id}">‹ Klasse ${esc(c.name)}</a>`);
-  return head + (l?.cancelled ? `<div class="banner warn"><span class="grow">Diese Stunde ist als <b>ausgefallen</b> markiert.</span><button class="btn sm" data-action="toggleCancelled">Rückgängig</button></div>` : '') +
+  const hol = holidayOn(date);
+  return head + (hol ? `<div class="banner"><span class="grow">Dieser Tag ist als frei eingetragen: <b>${esc(hol.name)}</b>. Du kannst trotzdem erfassen.</span></div>` : '') + (l?.cancelled ? `<div class="banner warn"><span class="grow">Diese Stunde ist als <b>ausgefallen</b> markiert.</span><button class="btn sm" data-action="toggleCancelled">Rückgängig</button></div>` : '') +
     `<section class="card lesson-meta">
       <div class="form-grid">
         <label>Thema der Stunde<input id="lesson-topic" data-change="lessonField" data-field="topic" value="${esc(l?.topic || '')}" placeholder="z. B. Einführung Bruchrechnung"></label>
@@ -993,12 +1049,13 @@ function viewClass(id, q) {
   if (!c) return notFound();
   const tab = q.get('tab') || 'students';
   const studs = studentsOf(id), inactive = studentsOf(id, true).filter(s => s.inactive);
-  const lessons = [...S.lessons.values()].filter(l => l.classId === id).sort((a, b) => b.date.localeCompare(a.date) || b.period - a.period);
+  const range = activeRange();
+  const lessons = [...S.lessons.values()].filter(l => l.classId === id && inRange(l, range)).sort((a, b) => b.date.localeCompare(a.date) || b.period - a.period);
   const tabs = [['students', `Schüler:innen (${studs.length})`], ['lessons', `Stundenverlauf (${lessons.length})`], ['grades', 'Noten']];
   let body = '';
   if (tab === 'students') {
     const row = s => {
-      const st = statsOf(studentEntries(s.id));
+      const st = statsOf(rangeEntries(s.id));
       return `<tr class="click ${s.inactive ? 'inactive' : ''}" data-action="go" data-href="#/student/${s.id}"><td><a href="#/student/${s.id}">${esc(listName(s))}</a></td>
         <td class="num">${st.absent}</td><td class="num ${st.unexcused ? 't-bad' : ''}">${st.unexcused}</td><td class="num">${st.late}</td><td class="num">${st.forgot}</td>
         <td class="num"><span class="t-good">+${st.pos}</span> / <span class="t-bad">−${st.neg}</span></td><td class="num">${st.grades.length}</td>
@@ -1012,12 +1069,12 @@ function viewClass(id, q) {
       ${lessons.map(l => { const ab = lessonEntries(l.id).filter(e => e.type === 'attendance' && e.status === 'absent').length; return `<tr class="click" data-action="go" data-href="${lessonHref(id, l.date, l.period)}"><td>${fmtDate(l.date)}</td><td class="num">${l.period}.</td><td>${l.cancelled ? '<span class="badge">Ausfall</span> ' : ''}${esc(l.topic || '')}</td><td>${esc(l.homework || '')}</td><td class="num">${ab || ''}</td></tr>`; }).join('')}
       </tbody></table></div></section>` : `<div class="card empty"><p>Noch keine Stunden erfasst.</p><a class="btn primary" href="${recordHref(id)}">Stunde erfassen</a></div>`;
   } else {
-    const types = [...new Set([...S.settings.gradeTypes.map(g => g.name), ...studs.flatMap(s => studentEntries(s.id).filter(e => e.type === 'grade').map(e => e.gradeType || ''))])]
-      .filter(t => studs.some(s => studentEntries(s.id).some(e => e.type === 'grade' && (e.gradeType || '') === t)));
+    const types = [...new Set([...S.settings.gradeTypes.map(g => g.name), ...studs.flatMap(s => rangeEntries(s.id).filter(e => e.type === 'grade').map(e => e.gradeType || ''))])]
+      .filter(t => studs.some(s => rangeEntries(s.id).some(e => e.type === 'grade' && (e.gradeType || '') === t)));
     body = `<section class="card"><div class="card-head"><h2>Notenübersicht</h2><button class="btn primary sm" data-action="gradeSeries" data-id="${id}">+ Notenreihe eintragen</button></div>
       ${types.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Name</th>${types.map(t => `<th>${esc(t || 'Ohne Art')}</th>`).join('')}<th class="num">Gesamt Ø</th></tr></thead><tbody>
       ${studs.map(s => {
-        const gs = studentEntries(s.id).filter(e => e.type === 'grade').sort((a, b) => a.date.localeCompare(b.date));
+        const gs = rangeEntries(s.id).filter(e => e.type === 'grade').sort((a, b) => a.date.localeCompare(b.date));
         const avg = weightedAvg(gs);
         return `<tr><td><a href="#/student/${s.id}">${esc(listName(s))}</a></td>${types.map(t => { const g = gs.filter(e => (e.gradeType || '') === t); const a = weightedAvg(g); return `<td><div class="gvals">${g.map(e => `<span class="grade-pill tone-${gradeTone(c.scale, e.num)}" title="${esc(fmtDate(e.date) + (e.text ? ' · ' + e.text : ''))}" data-action="editEntry" data-id="${e.id}" style="cursor:pointer">${esc(e.value)}</span>`).join('')}${g.length > 1 ? `<small class="muted">Ø ${fmtAvg(a)}</small>` : ''}</div></td>`; }).join('')}
           <td class="num"><span class="grade-pill tone-${gradeTone(c.scale, avg)}">${fmtAvg(avg)}</span></td></tr>`;
@@ -1027,7 +1084,7 @@ function viewClass(id, q) {
   return pageHead(`${dot(c)} ${esc(c.name)}${c.archived ? ' <span class="badge">archiviert</span>' : ''}`, esc([c.subject, c.schoolYear, scaleOf(c).name].filter(Boolean).join(' · ')),
     `<a class="btn primary" href="${recordHref(id)}">Stunde erfassen</a><button class="btn" data-action="addStudents" data-id="${id}">+ Schüler:innen</button><button class="btn" data-action="editClass" data-id="${id}">Bearbeiten</button>`,
     '<a class="back" href="#/classes">‹ Klassen</a>') +
-    `<nav class="tabs">${tabs.map(([k, l]) => `<a href="#/class/${id}?tab=${k}" class="${k === tab ? 'active' : ''}">${l}</a>`).join('')}</nav>${body}`;
+    `<nav class="tabs">${tabs.map(([k, l]) => `<a href="#/class/${id}?tab=${k}" class="${k === tab ? 'active' : ''}">${l}</a>`).join('')}</nav>${termBar()}${body}`;
 }
 function openClassForm(c) {
   const isNew = !c;
@@ -1041,6 +1098,7 @@ function openClassForm(c) {
     </div>
     <fieldset class="swatches"><legend>Farbe</legend>${COLORS.map(col => `<label><input type="radio" name="color" value="${col}" ${col === c.color ? 'checked' : ''} aria-label="Farbe ${col}"><span style="--c:${col}"></span></label>`).join('')}</fieldset>
     ${isNew ? '' : `<label class="check"><input type="checkbox" name="archived" ${c.archived ? 'checked' : ''}> Archiviert (aus Übersicht und Erfassung ausgeblendet)</label>`}
+    ${isNew ? '' : `<div class="banner" style="margin:4px 0 12px"><span class="grow">Neues Schuljahr? Klasse mit allen Schüler:innen übernehmen – die bisherigen Einträge bleiben in der alten Klasse.</span><button type="button" class="btn sm" data-action="nextYear" data-id="${c.id}">Ins nächste Schuljahr</button></div>`}
     <div class="modal-actions">${isNew ? '' : `<button type="button" class="btn danger" data-action="deleteClass" data-id="${c.id}">Löschen</button>`}<span class="spacer"></span>
       <button type="button" class="btn" data-action="closeModal">Abbrechen</button><button class="btn primary">Speichern</button></div></form>`, {
     onSubmit: fd => {
@@ -1048,6 +1106,32 @@ function openClassForm(c) {
       save('classes', obj);
       toast(isNew ? 'Klasse angelegt' : 'Klasse gespeichert');
       if (isNew) location.hash = `#/class/${obj.id}`; else render();
+    },
+  });
+}
+const nextSchoolYear = sy => { const m = String(sy || '').match(/^(\d{4})\s*\/\s*(\d{2,4})$/); if (!m) return currentSchoolYear(); const y = +m[1] + 1; return `${y}/${pad((y + 1) % 100)}`; };
+const nextClassName = n => String(n).replace(/\d+/, d => String(+d + 1));
+function openNextYear(cid) {
+  const c = S.classes.get(cid), studs = studentsOf(cid), slots = classSlots(cid);
+  openModal(`<form class="modal-body"><h2>${esc(c.name)} ins nächste Schuljahr</h2>
+    <p class="muted">Es wird eine neue Klasse mit denselben ${studs.length} Schüler:innen angelegt. Noten, Fehlzeiten und Stunden bleiben bei der alten Klasse.</p>
+    <div class="form-grid">
+      <label>Neuer Name<input name="name" required value="${esc(nextClassName(c.name))}" autofocus></label>
+      <label>Schuljahr<input name="schoolYear" required value="${esc(nextSchoolYear(c.schoolYear))}"></label>
+      <label>Fach<input name="subject" value="${esc(c.subject || '')}"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="archive" checked> Alte Klasse „${esc(c.name)}“ archivieren</label>
+    ${slots.length ? `<label class="check"><input type="checkbox" name="slots"> ${slots.length} Stundenplan-${slots.length === 1 ? 'Eintrag' : 'Einträge'} übernehmen</label>` : ''}
+    <div class="modal-actions"><span class="spacer"></span><button type="button" class="btn" data-action="closeModal">Abbrechen</button><button class="btn primary">Neue Klasse anlegen</button></div></form>`, {
+    onSubmit: fd => {
+      const now = Date.now();
+      const nc = { ...c, id: uid(), name: fd.get('name').trim(), schoolYear: fd.get('schoolYear').trim(), subject: fd.get('subject').trim(), archived: false, createdAt: now, previousClassId: c.id };
+      save('classes', nc);
+      saveMany('students', studs.map(s => ({ ...s, id: uid(), classId: nc.id, createdAt: now, previousStudentId: s.id })));
+      if (fd.has('slots')) saveMany('timetable', slots.map(sl => ({ ...sl, classId: nc.id, createdAt: now })));
+      if (fd.has('archive')) save('classes', { ...c, archived: true });
+      toast(`Klasse ${nc.name} angelegt`);
+      location.hash = `#/class/${nc.id}`;
     },
   });
 }
@@ -1144,8 +1228,11 @@ function viewStudent(id, q) {
   const c = S.classes.get(s.classId);
   const ui = UI.stu[id] ||= { filter: 'all', month: todayISO().slice(0, 7), day: null };
   if (q.get('filter')) { ui.filter = q.get('filter'); ui.day = null; }
-  const es = studentEntries(id).slice().sort((a, b) => b.date.localeCompare(a.date) || (b.period || 0) - (a.period || 0) || b.createdAt - a.createdAt);
+  const allEs = studentEntries(id).slice().sort((a, b) => b.date.localeCompare(a.date) || (b.period || 0) - (a.period || 0) || b.createdAt - a.createdAt);
+  const range = activeRange();
+  const es = allEs.filter(e => inRange(e, range));
   const st = statsOf(es);
+  const openExcuses = allEs.filter(e => e.type === 'attendance' && e.status === 'absent' && !e.excused).length;
   const tiles = [
     [st.absent, 'Fehlstunden', `${st.absentDays.size} Tage · ${st.unexcused} unentsch.`, st.unexcused ? 't-bad' : ''],
     [st.late, 'Verspätungen', st.lateMin ? `${st.lateMin} Min. gesamt` : '', ''],
@@ -1155,10 +1242,10 @@ function viewStudent(id, q) {
   ];
   const filters = [['all', 'Alle'], ['attendance', 'Fehlzeiten'], ['pending', 'Unentschuldigt'], ['forgot', 'Vergessen'], ['grade', 'Noten'], ['remark', 'Bemerkungen'], ['note', 'Notizen']];
   let list = es;
-  if (ui.day) list = es.filter(e => e.date === ui.day);
-  else if (ui.filter === 'pending') list = es.filter(e => e.type === 'attendance' && e.status === 'absent' && !e.excused);
+  if (ui.day) list = allEs.filter(e => e.date === ui.day);
+  else if (ui.filter === 'pending') list = allEs.filter(e => e.type === 'attendance' && e.status === 'absent' && !e.excused);
   else if (ui.filter !== 'all') list = es.filter(e => e.type === ui.filter);
-  const byDate = groupBy(es, e => e.date);
+  const byDate = groupBy(allEs, e => e.date);
   const cell = iso => { const kinds = new Set((byDate.get(iso) || []).map(e => e.type === 'attendance' ? e.status : e.type === 'remark' ? (e.positive ? 'pos' : 'neg') : e.type)); return `<span class="dots">${[...kinds].map(k => `<i class="dot k-${k}"></i>`).join('')}</span>`; };
   const gByType = groupBy(st.grades, g => g.gradeType || 'Ohne Art');
   const maxForgot = Math.max(1, ...Object.values(st.forgotBy));
@@ -1168,8 +1255,8 @@ function viewStudent(id, q) {
     `<button class="btn primary" data-action="newEntry" data-sid="${id}">+ Eintrag</button><button class="btn" data-action="editStudent" data-id="${id}">Bearbeiten</button><button class="btn" data-action="print">Drucken</button>`,
     c ? `<a class="back" href="#/class/${c.id}">‹ ${esc(c.name)}</a>` : '') +
     (s.note ? `<div class="banner"><span class="grow">${esc(s.note)}</span></div>` : '') +
-    (st.unexcused ? `<div class="banner bad no-print"><span class="grow"><b>${st.unexcused} unentschuldigte ${st.unexcused === 1 ? 'Fehlstunde' : 'Fehlstunden'}.</b> Liegt eine Entschuldigung vor?</span><button class="btn sm" data-action="excuseAll" data-sid="${id}">Alle als entschuldigt markieren</button></div>` : '') +
-    `<div class="tiles">${tiles.map(([v, l, sub, cls]) => `<div class="tile"><div class="v ${cls}">${v}</div><div class="l">${l}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`).join('')}</div>
+    (openExcuses ? `<div class="banner bad no-print"><span class="grow"><b>${openExcuses} unentschuldigte ${openExcuses === 1 ? 'Fehlstunde' : 'Fehlstunden'}.</b> Liegt eine Entschuldigung vor?</span><button class="btn sm" data-action="excuseAll" data-sid="${id}">Alle als entschuldigt markieren</button></div>` : '') +
+    termBar() + `<div class="tiles">${tiles.map(([v, l, sub, cls]) => `<div class="tile"><div class="v ${cls}">${v}</div><div class="l">${l}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`).join('')}</div>
     <div class="grid-2">
       <div class="stack">
         <section class="card"><h2>Noten</h2>${st.grades.length ? `<div class="kv">${[...gByType].map(([t, gs]) => `<div><b>${esc(t)}</b><div class="gvals" style="margin-top:4px">${gs.slice().reverse().map(g => `<span class="grade-pill tone-${gradeTone(c?.scale, g.num)}" title="${esc(fmtDate(g.date) + (g.text ? ' · ' + g.text : ''))}">${esc(g.value)}</span>`).join('')}</div></div><span class="grade-pill tone-${gradeTone(c?.scale, weightedAvg(gs))}">Ø ${fmtAvg(weightedAvg(gs))}</span>`).join('')}
@@ -1194,13 +1281,14 @@ function viewCalendar() {
   const entriesByDate = groupBy(allEntries().filter(e => (!cid || e.classId === cid) && activeClass(e.classId)), e => e.date);
   const dayItems = iso => {
     const rec = lessonsByDate.get(iso) || [];
-    const planned = slotsFor(weekdayOf(iso)).filter(s => (!cid || s.classId === cid) && !rec.some(l => l.classId === s.classId && l.period === s.period) && iso >= toISO(new Date(s.createdAt || 0)));
+    const planned = holidayOn(iso) ? [] : slotsFor(weekdayOf(iso)).filter(s => (!cid || s.classId === cid) && !rec.some(l => l.classId === s.classId && l.period === s.period) && iso >= toISO(new Date(s.createdAt || 0)));
     return [...rec.map(l => ({ c: S.classes.get(l.classId), p: l.period, kind: l.cancelled ? 'cancel' : 'rec', l })), ...planned.map(s => ({ c: S.classes.get(s.classId), p: s.period, kind: 'plan' }))].sort((a, b) => a.p - b.p);
   };
   const cell = iso => {
     const items = dayItems(iso), es = entriesByDate.get(iso) || [];
     const ab = es.filter(e => e.type === 'attendance' && e.status === 'absent').length, gr = es.filter(e => e.type === 'grade').length;
-    return `${items.slice(0, 4).map(x => `<span class="lchip ${x.kind}" style="--c:${esc(x.c.color)}">${x.p}. ${esc(x.c.name)}</span>`).join('')}${items.length > 4 ? `<span class="more">+${items.length - 4} weitere</span>` : ''}
+    const hol = holidayOn(iso);
+    return `${hol ? `<span class="hol-name">${esc(hol.name)}</span>` : ''}${items.slice(0, 4).map(x => `<span class="lchip ${x.kind}" style="--c:${esc(x.c.color)}">${x.p}. ${esc(x.c.name)}</span>`).join('')}${items.length > 4 ? `<span class="more">+${items.length - 4} weitere</span>` : ''}
       <span class="counts">${ab ? `<span class="cnt absent">${ab} F</span>` : ''}${gr ? `<span class="cnt grade">${gr} N</span>` : ''}</span>`;
   };
   let detail = '';
@@ -1208,7 +1296,8 @@ function viewCalendar() {
     const items = dayItems(ui.day), es = entriesByDate.get(ui.day) || [];
     const loose = es.filter(e => !e.lessonId);
     const names = arr => arr.map(e => esc(fullName(S.students.get(e.studentId) || { firstName: '?' }))).join(', ');
-    detail = `<section class="card" style="margin-top:16px"><h2>${fmtDateLong(ui.day)}</h2>
+    const hol = holidayOn(ui.day);
+    detail = `<section class="card" style="margin-top:16px"><h2>${fmtDateLong(ui.day)}</h2>${hol ? `<p>🌴 Frei: <b>${esc(hol.name)}</b></p>` : ''}
       ${items.length ? `<ul class="list">${items.map(x => {
         const le = x.l ? lessonEntries(x.l.id) : [];
         const ab = le.filter(e => e.type === 'attendance' && e.status === 'absent'), la = le.filter(e => e.type === 'attendance' && e.status === 'late'), fo = le.filter(e => e.type === 'forgot'), gr = le.filter(e => e.type === 'grade');
@@ -1277,6 +1366,7 @@ function viewSettings() {
       <label class="check"><input type="checkbox" data-change="saturday" ${st.saturday ? 'checked' : ''}> Samstag im Stundenplan anzeigen</label></section>
   </div>
   <div class="stack">
+    ${calendarSettings()}
     <section class="card"><h2>Kategorien</h2>
       <label>„Vergessen“-Kategorien (eine pro Zeile)<textarea rows="4" data-change="forgotCategories">${esc(st.forgotCategories.join('\n'))}</textarea></label>
       <label style="margin-top:12px">Notenarten mit Gewichtung („Name; Gewicht“ pro Zeile)<textarea rows="4" data-change="gradeTypes">${esc(st.gradeTypes.map(g => `${g.name}; ${String(g.weight).replace('.', ',')}`).join('\n'))}</textarea></label>
@@ -1291,6 +1381,28 @@ function viewSettings() {
     <section class="card"><h2>Ausprobieren &amp; Zurücksetzen</h2>
       <div class="btn-row"><button class="btn" data-action="seedDemo">Beispieldaten hinzufügen</button><button class="btn danger" data-action="wipeAll">Alle Daten löschen</button></div></section>
   </div></div>`;
+}
+function calendarSettings() {
+  const t = todayISO(), sy = schoolYearStart();
+  const row = (kind, x) => `<div class="range-row">
+    <input value="${esc(x.name)}" data-change="rangeField" data-kind="${kind}" data-id="${x.id}" data-k="name" aria-label="Bezeichnung">
+    <input type="date" value="${x.start}" data-change="rangeField" data-kind="${kind}" data-id="${x.id}" data-k="start" aria-label="Beginn">
+    <input type="date" value="${x.end}" data-change="rangeField" data-kind="${kind}" data-id="${x.id}" data-k="end" aria-label="Ende">
+    <button class="btn icon" data-action="rangeRemove" data-kind="${kind}" data-id="${x.id}" aria-label="${esc(x.name)} entfernen">×</button></div>`;
+  const terms = sortedTerms();
+  const hols = S.settings.holidays.slice().sort(byStart);
+  const cutoff = addDays(t, -30);
+  const upcoming = hols.filter(h => (h.end || h.start) >= cutoff), past = hols.filter(h => (h.end || h.start) < cutoff);
+  return `<section class="card"><h2>Schuljahr: Halbjahre</h2>
+      <p class="muted"><small>Noten, Fehlzeiten und Hinweise werden für den gewählten Abschnitt ausgewertet (Standard: der aktuelle).</small></p>
+      ${terms.length ? `<div class="range-head"><span>Bezeichnung</span><span>Beginn</span><span>Ende</span></div>${terms.map(x => row('terms', x)).join('')}` : '<p class="muted">Noch keine Halbjahre angelegt – ausgewertet wird dann immer alles.</p>'}
+      <div class="btn-row" style="margin-top:8px"><button class="btn sm" data-action="termsDefault">Schuljahr ${sy}/${pad((sy + 1) % 100)} als 2 Halbjahre anlegen</button><button class="btn sm" data-action="rangeAdd" data-kind="terms">+ Abschnitt</button></div></section>
+    <section class="card"><h2>Ferien &amp; freie Tage</h2>
+      <p class="muted"><small>An diesen Tagen werden keine Stunden als „nicht erfasst“ gemeldet; im Kalender sind sie markiert.</small></p>
+      ${upcoming.length ? `<div class="range-head"><span>Bezeichnung</span><span>Beginn</span><span>Ende</span></div>${upcoming.map(x => row('holidays', x)).join('')}` : '<p class="muted">Keine anstehenden Ferien eingetragen.</p>'}
+      ${past.length ? `<details style="margin-top:8px"><summary class="muted">Vergangene (${past.length})</summary><div style="margin-top:8px">${past.map(x => row('holidays', x)).join('')}</div></details>` : ''}
+      <div class="btn-row" style="margin-top:8px"><button class="btn sm" data-action="rangeAdd" data-kind="holidays">+ Ferien / freier Tag</button><button class="btn sm" data-action="holsPublic">Bundesweite Feiertage ${sy}/${pad((sy + 1) % 100)} eintragen</button></div>
+      <p class="muted" style="margin-top:8px"><small>Landesspezifische Feiertage und Ferientermine bitte selbst ergänzen (siehe Kultusministerium deines Bundeslands).</small></p></section>`;
 }
 async function fillStorageInfo() {
   const el = $('#storage-info');
@@ -1417,6 +1529,11 @@ function seedDemo() {
     studs.forEach(s => { delete s.ability; delete s.sloppy; });
     all.students.push(...studs);
   }
+  if (!S.settings.terms.length) {
+    const sy = schoolYearStart(), label = `${sy}/${pad((sy + 1) % 100)}`;
+    S.settings.terms.push({ id: uid(), name: `1. Halbjahr ${label}`, start: `${sy}-08-01`, end: `${sy + 1}-01-31` }, { id: uid(), name: `2. Halbjahr ${label}`, start: `${sy + 1}-02-01`, end: `${sy + 1}-07-31` });
+    saveSettings();
+  }
   Promise.all(Object.entries(all).map(([k, v]) => saveMany(k, v))).then(() => {
     toast('Beispieldaten geladen: 2 Klassen mit Stundenplan und 6 Wochen Einträgen');
     location.hash = '#/'; render();
@@ -1525,6 +1642,33 @@ const ACTIONS = {
   wipeAll: () => wipeAll(),
   install: async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render(); },
   addPeriod: () => { const ps = S.settings.periods, last = ps[ps.length - 1]; const s = last ? hm(last.end) + 5 : 480; const f = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`; ps.push({ start: f(s), end: f(s + 45) }); saveSettings(); render(); },
+  rangeAdd: d => {
+    const t = todayISO();
+    const item = d.kind === 'terms' ? { id: uid(), name: 'Neuer Abschnitt', start: t, end: addDays(t, 180) } : { id: uid(), name: 'Ferien', start: t, end: t };
+    S.settings[d.kind].push(item); saveSettings(); render();
+    setTimeout(() => { const el = document.querySelector(`[data-id="${item.id}"][data-k="name"]`); el?.focus(); el?.select(); }, 0);
+  },
+  rangeRemove: d => {
+    const list = S.settings[d.kind], i = list.findIndex(x => x.id === d.id);
+    if (i < 0) return;
+    const [item] = list.splice(i, 1); saveSettings(); render();
+    toast(`„${item.name}“ entfernt`, { undo: () => { S.settings[d.kind].push(item); saveSettings(); render(); } });
+  },
+  termsDefault: () => {
+    const sy = schoolYearStart(), label = `${sy}/${pad((sy + 1) % 100)}`;
+    const add = [{ name: `1. Halbjahr ${label}`, start: `${sy}-08-01`, end: `${sy + 1}-01-31` }, { name: `2. Halbjahr ${label}`, start: `${sy + 1}-02-01`, end: `${sy + 1}-07-31` }]
+      .filter(n => !S.settings.terms.some(t => t.name === n.name)).map(n => ({ id: uid(), ...n }));
+    S.settings.terms.push(...add); saveSettings(); render();
+    toast(add.length ? 'Halbjahre angelegt – Daten bei Bedarf anpassen' : 'Halbjahre existieren bereits');
+  },
+  holsPublic: () => {
+    const sy = schoolYearStart(), from = `${sy}-08-01`, to = `${sy + 1}-07-31`;
+    const add = [...nationalHolidays(sy), ...nationalHolidays(sy + 1)].filter(([, d]) => d >= from && d <= to && !S.settings.holidays.some(h => h.start === d))
+      .map(([name, d]) => ({ id: uid(), name, start: d, end: d }));
+    S.settings.holidays.push(...add); saveSettings(); render();
+    toast(add.length ? `${add.length} Feiertage eingetragen` : 'Feiertage sind bereits eingetragen');
+  },
+  nextYear: d => openNextYear(d.id),
   removePeriod: () => { if (S.settings.periods.length > 1) { S.settings.periods.pop(); saveSettings(); render(); } },
 };
 function clearQuery() { if (location.hash.includes('?')) history.replaceState(null, '', location.hash.split('?')[0]); }
@@ -1537,6 +1681,18 @@ const CHANGES = {
   calClass: el => { UI.cal.classId = el.value; UI.cal.day = null; render(); },
   theme: el => { el.value === 'auto' ? localStorage.removeItem('kb-theme') : localStorage.setItem('kb-theme', el.value); applyTheme(); },
   periodTime: el => { S.settings.periods[+el.dataset.i][el.dataset.k] = el.value; saveSettings(); },
+  term: el => { try { localStorage.setItem('kb-term', el.value); } catch { /* ignore */ } render(); },
+  rangeField: el => {
+    const x = S.settings[el.dataset.kind].find(r => r.id === el.dataset.id);
+    if (!x) return;
+    const k = el.dataset.k;
+    if (k === 'name') x.name = el.value.trim() || x.name;
+    else if (el.value) x[k] = el.value;
+    let fixed = false;
+    if (x.end < x.start) { if (k === 'start') x.end = x.start; else x.start = x.end; fixed = true; }
+    saveSettings();
+    if (fixed) render();
+  },
   saturday: el => { S.settings.saturday = el.checked; saveSettings(); },
   forgotCategories: el => { S.settings.forgotCategories = parseLines(el.value); saveSettings(); toast('Gespeichert'); },
   gradeTypes: el => { S.settings.gradeTypes = parseLines(el.value).map(l => { const [n, w] = l.split(/[;:]/); const wt = parseFloat(String(w ?? '1').replace(',', '.')); return { name: n.trim(), weight: isNaN(wt) ? 1 : wt }; }).filter(g => g.name); saveSettings(); toast('Gespeichert'); },
