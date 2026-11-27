@@ -1,0 +1,1622 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d8a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Klassenbuch">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Digitales Klassenbuch – offline nutzbar, Daten bleiben lokal auf dem Gerät.">
+<title>Klassenbuch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f5d8a'/%3E%3Crect x='18' y='13' width='28' height='38' rx='3' fill='white'/%3E%3Crect x='22' y='13' width='3' height='38' fill='%232f5d8a'/%3E%3Crect x='29' y='22' width='12' height='2.5' fill='%232f5d8a'/%3E%3Crect x='29' y='28' width='12' height='2.5' fill='%232f5d8a'/%3E%3Crect x='29' y='34' width='8' height='2.5' fill='%232f5d8a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f3f5f8;--surface:#fff;--surface-2:#eef1f6;--text:#1b2230;--muted:#5f6b7d;--border:#dbe1ea;
+  --primary:#2f5d8a;--primary-soft:#e3ecf6;--on-primary:#fff;--on-strong:#fff;
+  --absent:#c53030;--absent-soft:#fdecec;--late:#b7791f;--late-soft:#fdf3df;
+  --ok:#2f855a;--ok-soft:#e3f4ea;--info:#2b6cb0;--info-soft:#e4eefa;--warn:#a8650f;--warn-soft:#fdf1dc;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.07);
+  --radius:12px;--nav-w:224px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#10151c;--surface:#18202a;--surface-2:#212a36;--text:#e6ebf2;--muted:#9aa6b6;--border:#2c3643;
+    --primary:#83b2e2;--primary-soft:#1f3347;--on-primary:#0d1620;--on-strong:#160d0d;
+    --absent:#f08a8a;--absent-soft:#3a2023;--late:#e8b25c;--late-soft:#3a2f1b;
+    --ok:#6fcf97;--ok-soft:#1b3326;--info:#83b2e2;--info-soft:#1c2c3f;--warn:#e8b25c;--warn-soft:#3a2f1b;
+    --shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10151c;--surface:#18202a;--surface-2:#212a36;--text:#e6ebf2;--muted:#9aa6b6;--border:#2c3643;
+  --primary:#83b2e2;--primary-soft:#1f3347;--on-primary:#0d1620;--on-strong:#160d0d;
+  --absent:#f08a8a;--absent-soft:#3a2023;--late:#e8b25c;--late-soft:#3a2f1b;
+  --ok:#6fcf97;--ok-soft:#1b3326;--info:#83b2e2;--info-soft:#1c2c3f;--warn:#e8b25c;--warn-soft:#3a2f1b;
+  --shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:1.6rem;margin:0;line-height:1.2;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2{font-size:1.1rem;margin:0 0 12px}
+h3{font-size:.95rem;margin:0 0 8px}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+small{font-size:.82rem}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+
+/* ---------- Layout ---------- */
+#nav{position:fixed;inset:0 auto 0 0;width:var(--nav-w);background:var(--surface);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;gap:4px;z-index:10}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem;padding:6px 10px 18px}
+.brand svg{width:32px;height:32px}
+#nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:var(--text);font-weight:500;text-decoration:none}
+#nav a svg{width:22px;height:22px;flex:none}
+#nav a:hover{background:var(--surface-2)}
+#nav a.active{background:var(--primary-soft);color:var(--primary)}
+#main{margin-left:var(--nav-w);padding:28px 32px 56px;max-width:1240px}
+@media (max-width:899px){
+  #nav{inset:auto 0 0 0;width:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--border);justify-content:space-around;gap:2px}
+  .brand{display:none}
+  #nav a{flex-direction:column;gap:2px;padding:6px 2px;font-size:.68rem;flex:1;text-align:center;min-width:0}
+  #nav a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  #main{margin-left:0;padding:20px 16px calc(96px + env(safe-area-inset-bottom))}
+}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:20px}
+.page-head p{margin:4px 0 0}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.back{display:inline-block;margin-bottom:6px;font-size:.9rem}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);min-width:0}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.card-head h2{margin:0}
+.empty{text-align:center;padding:40px 20px}
+.empty p{color:var(--muted)}
+.spacer{flex:1}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.btn-row.center{justify-content:center}
+
+/* ---------- Buttons & controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--surface-2);text-decoration:none}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--absent);border-color:var(--absent)}
+.btn.danger.solid{background:var(--absent);color:var(--on-strong)}
+.btn.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:.92rem}
+.btn.icon{width:44px;padding:0;font-size:1.3rem}
+.btn.pos{color:var(--ok);font-weight:700;min-width:44px}
+.btn.neg{color:var(--absent);font-weight:700;min-width:44px}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=number],input[type=date],input[type=time],input:not([type]),select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);width:100%;font-size:16px}
+textarea{min-height:80px;resize:vertical}
+label{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--muted);font-weight:500}
+label > input,label > select,label > textarea{color:var(--text);font-weight:400}
+label.check{flex-direction:row;align-items:center;gap:10px;color:var(--text);font-size:1rem;min-height:44px}
+label.check input{width:22px;height:22px;margin:0}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
+.form-stack{display:flex;flex-direction:column;gap:12px}
+.inline-input{display:flex;gap:8px;align-items:center}
+.head-actions input[type=date]{width:auto}
+.head-actions select{width:auto}
+
+/* ---------- Badges, chips ---------- */
+.badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.bad{background:var(--absent-soft);color:var(--absent)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.info{background:var(--info-soft);color:var(--info)}
+.cdot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:.85rem;cursor:pointer;max-width:100%;color:var(--text)}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.grade{border-color:var(--info);color:var(--info)}
+.chip.pos{border-color:var(--ok);color:var(--ok)}
+.chip.neg{border-color:var(--absent);color:var(--absent)}
+.chip.note{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips:empty{display:none}
+.chip-toggle{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;white-space:nowrap}
+.chip-toggle.on{background:var(--warn-soft);border-color:var(--warn);color:var(--warn);font-weight:600}
+.chip-toggle.on.info{background:var(--info-soft);border-color:var(--info);color:var(--info)}
+.chip-radios{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip-radios label{flex-direction:row}
+.chip-radios input{position:absolute;opacity:0;pointer-events:none}
+.chip-radios span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--border);color:var(--text);cursor:pointer}
+.chip-radios input:checked + span{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.chip-radios input:focus-visible + span{outline:3px solid var(--primary);outline-offset:2px}
+.swatches{border:0;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:10px}
+.swatches legend{font-size:.88rem;color:var(--muted);font-weight:500;padding:0;margin-bottom:6px}
+.swatches label{position:relative;cursor:pointer}
+.swatches input{position:absolute;opacity:0;pointer-events:none}
+.swatches span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--surface),0 0 0 4px transparent;transition:box-shadow .12s,transform .12s}
+.swatches input:checked + span{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--text);transform:scale(1.05)}
+.swatches input:checked + span::after{content:"";width:12px;height:20px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.swatches input:focus-visible + span{outline:3px solid var(--primary);outline-offset:6px}
+.t-good{color:var(--ok)}.t-bad{color:var(--absent)}.t-mid{color:var(--warn)}
+.grade-pill{display:inline-block;min-width:44px;text-align:center;padding:2px 8px;border-radius:8px;font-weight:600;background:var(--surface-2)}
+.tone-good{background:var(--ok-soft);color:var(--ok)}
+.tone-mid{background:var(--warn-soft);color:var(--warn)}
+.tone-bad{background:var(--absent-soft);color:var(--absent)}
+.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;background:var(--info-soft);color:var(--info);border:1px solid transparent}
+.banner.warn{background:var(--warn-soft);color:var(--warn)}
+.banner.bad{background:var(--absent-soft);color:var(--absent)}
+.banner .grow{flex:1;min-width:200px}
+
+/* ---------- Tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.tile .v{font-size:1.8rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--muted);font-size:.85rem}
+.tile .s{color:var(--muted);font-size:.78rem;margin-top:2px}
+
+/* ---------- Lists & tables ---------- */
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.list li + li{border-top:1px solid var(--border)}
+.list-link{display:flex;align-items:center;gap:12px;padding:11px 4px;color:var(--text);text-decoration:none;min-height:52px}
+.list-link:hover{background:var(--surface-2);text-decoration:none}
+.list-link .grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.list-link.now{background:var(--info-soft);border-radius:8px;padding-left:10px}
+.period{font-weight:700;font-size:1.1rem;width:30px;text-align:center;color:var(--muted);flex:none}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
+table.data{width:100%;border-collapse:collapse;font-size:.94rem}
+table.data th{text-align:left;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600;padding:8px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+table.data td{padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+table.data tr:last-child td{border-bottom:0}
+table.data .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data tr.click{cursor:pointer}
+table.data tr.click:hover td{background:var(--surface-2)}
+table.data tr.inactive td{opacity:.55}
+.gvals{display:flex;flex-wrap:wrap;gap:4px}
+.gvals .grade-pill{min-width:34px;font-size:.85rem;padding:1px 6px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto}
+.tabs a{padding:12px 16px;color:var(--muted);font-weight:500;border-bottom:3px solid transparent;white-space:nowrap;text-decoration:none}
+.tabs a.active{color:var(--primary);border-bottom-color:var(--primary)}
+.bar{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--warn)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}
+
+/* ---------- Lesson / roster ---------- */
+.lesson-meta .form-grid{margin-bottom:12px}
+.summary-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:18px 0 10px;color:var(--muted)}
+.summary-bar b{color:var(--text)}
+.roster{display:flex;flex-direction:column;gap:8px}
+.roster-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.roster-row.status-present{border-left-color:var(--ok)}
+.roster-row.status-absent{border-left-color:var(--absent);background:var(--absent-soft)}
+.roster-row.status-late{border-left-color:var(--late);background:var(--late-soft)}
+.roster-row .who{flex:1 1 190px;min-width:160px}
+.roster-row .name{font-weight:600;color:var(--text);font-size:1.02rem}
+.roster-row .rbreak{flex-basis:100%;height:0}
+@media (min-width:1400px){.roster-row .rbreak{display:none}}
+.roster-row .att-extra{display:flex}
+.roster-row .att-extra:empty{display:none}
+.roster-row .att-extra input{width:88px;min-height:40px}
+.roster-row .forgot{display:flex;flex-wrap:wrap;gap:6px}
+.roster-row .forgot .chip-toggle{padding:0 11px}
+.roster-row .quick{display:flex;gap:6px;margin-left:auto}
+.roster-row .quick .btn{padding:0 10px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;flex:none}
+.seg button{min-height:44px;padding:0 14px;border:0;background:var(--surface);color:var(--text);border-right:1px solid var(--border);cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on.present{background:var(--ok-soft);color:var(--ok);font-weight:600}
+.seg button.on.absent{background:var(--absent);color:var(--on-strong);font-weight:600}
+.seg button.on.late{background:var(--late);color:var(--on-strong);font-weight:600}
+
+/* ---------- Calendar ---------- */
+.month-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.month-nav b{min-width:150px;text-align:center;font-size:1.05rem}
+.cal{margin-top:12px}
+.cal-head,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-head div{text-align:center;font-size:.78rem;color:var(--muted);font-weight:600;padding:4px 0}
+.cal-day{min-height:92px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:4px;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;cursor:pointer;overflow:hidden;color:var(--text)}
+.cal-day:hover{border-color:var(--primary)}
+.cal-day.out{opacity:.4}
+.cal-day.we{background:var(--surface-2)}
+.cal-day.today .dnum{background:var(--primary);color:var(--on-primary);border-radius:999px}
+.cal-day.sel{outline:2px solid var(--primary);outline-offset:-1px}
+.dnum{font-size:.8rem;font-weight:600;align-self:flex-start;min-width:22px;text-align:center;padding:1px 4px}
+.lchip{display:block;font-size:.68rem;line-height:1.3;padding:1px 4px;border-radius:4px;background:var(--c);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lchip.plan{background:transparent;color:var(--muted);border:1px dashed var(--c)}
+.lchip.cancel{background:transparent;color:var(--muted);text-decoration:line-through;border:1px solid var(--border)}
+.counts{display:flex;gap:3px;flex-wrap:wrap;margin-top:auto}
+.cnt{font-size:.66rem;font-weight:700;padding:0 4px;border-radius:4px}
+.cnt.absent{background:var(--absent-soft);color:var(--absent)}
+.cnt.grade{background:var(--info-soft);color:var(--info)}
+.more{font-size:.66rem;color:var(--muted)}
+.mini .cal-day{min-height:46px;align-items:center}
+.mini .dnum{align-self:center}
+.dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.k-absent{background:var(--absent)}.k-late{background:var(--late)}.k-forgot{background:#805ad5}.k-grade{background:var(--info)}.k-pos{background:var(--ok)}.k-neg{background:#b83280}.k-note{background:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+@media (max-width:600px){.cal-day{min-height:64px}.lchip{font-size:.6rem}}
+
+/* ---------- Timeline ---------- */
+.tl-day + .tl-day{margin-top:14px}
+.tl-day h4{margin:0 0 6px;font-size:.82rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.tl-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;cursor:pointer;background:var(--surface)}
+.tl-item:hover{background:var(--surface-2)}
+.tl-item .grow{flex:1;min-width:0}
+.tl-item .meta{font-size:.8rem;color:var(--muted)}
+.tl-badge{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.b-absent{background:var(--absent-soft);color:var(--absent)}
+.b-late{background:var(--late-soft);color:var(--late)}
+.b-forgot{background:var(--warn-soft);color:var(--warn)}
+.b-grade{background:var(--info-soft);color:var(--info)}
+.b-pos{background:var(--ok-soft);color:var(--ok)}
+.b-neg{background:var(--absent-soft);color:var(--absent)}
+.b-note{background:var(--surface-2);color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+
+/* ---------- Timetable ---------- */
+table.tt{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;min-width:620px}
+table.tt th{font-size:.85rem;color:var(--muted);font-weight:600;padding:6px}
+table.tt th.today{color:var(--primary)}
+table.tt th.p{width:84px;text-align:left}
+table.tt th.p small{display:block;font-weight:400}
+.slot{width:100%;min-height:58px;border-radius:8px;border:1px dashed var(--border);background:transparent;cursor:pointer;padding:6px;text-align:left;color:var(--muted);display:flex;flex-direction:column;justify-content:center}
+.slot:hover{border-color:var(--primary)}
+.slot.filled{border:0;background:var(--c);color:#fff}
+.slot b{font-size:.95rem}
+.slot small{opacity:.9}
+
+/* ---------- Dialog & toast ---------- */
+dialog{border:0;padding:0;border-radius:16px;background:var(--surface);color:var(--text);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,15,25,.45)}
+.modal-body{padding:22px;display:flex;flex-direction:column}
+.modal-body > label{margin-bottom:12px}
+.modal-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.grade-pad{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px;margin-bottom:8px}
+.grade-btn{min-height:56px;border-radius:10px;border:1px solid var(--border);font-size:1.15rem;font-weight:700;cursor:pointer}
+.preset-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.entry-form .f{display:none}
+.entry-form[data-type="attendance"] .f-attendance,.entry-form[data-type="forgot"] .f-forgot,.entry-form[data-type="grade"] .f-grade,.entry-form[data-type="remark"] .f-remark{display:grid}
+.series-list{max-height:45vh;overflow:auto;border:1px solid var(--border);border-radius:10px;margin-bottom:12px}
+.series-list .row{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid var(--border)}
+.series-list .row:last-child{border-bottom:0}
+.series-list .row span{flex:1}
+.series-list select{width:110px}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:1000;width:min(480px,calc(100vw - 32px))}
+@media (max-width:899px){#toasts{bottom:calc(84px + env(safe-area-inset-bottom))}}
+.toast{display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--text);color:var(--bg);padding:10px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:tin .2s ease}
+.toast.error{background:var(--absent);color:var(--on-strong)}
+.toast .btn{min-height:34px;background:transparent;color:inherit;border-color:currentColor}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+.periods-table input[type=time]{min-width:110px}
+
+@media print{
+  #nav,#toasts,.head-actions,.no-print,.filters,button.btn{display:none!important}
+  #main{margin:0;padding:0;max-width:none}
+  body{background:#fff;color:#000}
+  .card,.tile{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="Hauptnavigation"></nav>
+<main id="main"><p class="muted">Lade …</p></main>
+<dialog id="modal"></dialog>
+<div id="toasts" aria-live="polite"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Klassenbuch – single file app. Data lives in IndexedDB on this device.
+   ===================================================================== */
+
+/* ---------- Helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+const pad = n => String(n).padStart(2, '0');
+const toISO = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayISO = () => toISO(new Date());
+const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
+const weekdayOf = iso => parseISO(iso).getDay();
+const startOfWeek = iso => addDays(iso, -((weekdayOf(iso) + 6) % 7));
+const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000);
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WD_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const fmtDate = iso => { const d = parseISO(iso); return `${WD[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
+const fmtDateLong = iso => { const d = parseISO(iso); return `${WD_LONG[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+const fmtShort = iso => { const d = parseISO(iso); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.`; };
+const fmtAvg = v => v == null || isNaN(v) ? '–' : v.toFixed(2).replace('.', ',');
+const groupBy = (arr, fn) => { const m = new Map(); for (const x of arr) { const k = fn(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
+const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const hm = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+const currentSchoolYear = () => { const d = new Date(); const y = d.getFullYear(); return d.getMonth() >= 7 ? `${y}/${pad((y + 1) % 100)}` : `${y - 1}/${pad(y % 100)}`; };
+const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
+
+/* ---------- Constants ---------- */
+const SCALES = {
+  de_tendenz: { name: 'Noten 1–6 mit Tendenz (1+ … 6)', lowerBetter: true, good: 2.5, bad: 4.5,
+    values: [['1+', .7], ['1', 1], ['1-', 1.3], ['2+', 1.7], ['2', 2], ['2-', 2.3], ['3+', 2.7], ['3', 3], ['3-', 3.3], ['4+', 3.7], ['4', 4], ['4-', 4.3], ['5+', 4.7], ['5', 5], ['5-', 5.3], ['6', 6]] },
+  de_ganz: { name: 'Noten 1–6 (ganze Noten)', lowerBetter: true, good: 2.5, bad: 4.5, values: [1, 2, 3, 4, 5, 6].map(n => [String(n), n]) },
+  de_punkte: { name: 'Punkte 0–15 (Oberstufe)', lowerBetter: false, good: 10, bad: 5, values: Array.from({ length: 16 }, (_, i) => [String(15 - i), 15 - i]) },
+  at: { name: 'Noten 1–5 (Österreich)', lowerBetter: true, good: 2.5, bad: 4.5, values: [1, 2, 3, 4, 5].map(n => [String(n), n]) },
+  ch: { name: 'Noten 6–1 mit Halben (Schweiz)', lowerBetter: false, good: 5, bad: 4, values: [6, 5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1].map(n => [String(n).replace('.', ','), n]) },
+};
+const COLORS = ['#2f5d8a', '#2f855a', '#b7791f', '#c05621', '#9b2c2c', '#6b46c1', '#2c7a7b', '#b83280', '#4a5568'];
+const ENTRY_TYPES = { attendance: 'Fehlzeit / Verspätung', forgot: 'Vergessen', grade: 'Note', remark: 'Bemerkung', note: 'Notiz' };
+const ATT_LABEL = { present: 'Da', absent: 'Fehlt', late: 'Später' };
+const DEFAULT_SETTINGS = {
+  periods: [['08:00', '08:45'], ['08:50', '09:35'], ['09:55', '10:40'], ['10:45', '11:30'], ['11:45', '12:30'], ['12:35', '13:20'], ['13:30', '14:15'], ['14:20', '15:05']].map(([start, end]) => ({ start, end })),
+  saturday: false,
+  forgotCategories: ['Hausaufgaben', 'Material', 'Sportzeug', 'Unterschrift'],
+  gradeTypes: [{ name: 'Mündlich', weight: 1 }, { name: 'Schriftlich', weight: 2 }, { name: 'Test', weight: 1 }, { name: 'Referat', weight: 1 }],
+  remarkPos: ['Gute Mitarbeit', 'Sehr guter Beitrag', 'Hilfsbereit', 'Ordentliche Heftführung'],
+  remarkNeg: ['Stört den Unterricht', 'Unaufmerksam', 'Handy benutzt', 'Arbeitet nicht mit'],
+  thresholds: { forgot: 3, forgotDays: 30, unexcused: 3, noGradeDays: 42 },
+  lastBackup: null,
+};
+const ICONS = {
+  home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  record: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  classes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20c0-2.8-1.6-5-4.2-5.7"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  timetable: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  settings: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+};
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2f5d8a"/><rect x="18" y="13" width="28" height="38" rx="3" fill="#fff"/><rect x="22" y="13" width="3" height="38" fill="#2f5d8a"/><rect x="29" y="22" width="12" height="2.5" fill="#2f5d8a"/><rect x="29" y="28" width="12" height="2.5" fill="#2f5d8a"/><rect x="29" y="34" width="8" height="2.5" fill="#2f5d8a"/></svg>';
+
+/* ---------- IndexedDB ---------- */
+const DB_NAME = 'klassenbuch';
+const STORES = ['classes', 'students', 'entries', 'lessons', 'timetable', 'kv'];
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => {
+      for (const s of STORES) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: s === 'kv' ? 'key' : 'id' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.onblocked = () => rej(new Error('Datenbank ist blockiert – bitte andere Tabs schließen.'));
+  });
+}
+function idb(store, mode, fn) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode);
+    const req = fn(t.objectStore(store));
+    let result;
+    if (req) req.onsuccess = () => { result = req.result; };
+    t.oncomplete = () => res(result);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error || new Error('Transaktion abgebrochen'));
+  });
+}
+const idbAll = s => idb(s, 'readonly', os => os.getAll());
+
+/* ---------- State ---------- */
+const S = { classes: new Map(), students: new Map(), entries: new Map(), lessons: new Map(), timetable: new Map(), settings: structuredClone(DEFAULT_SETTINGS) };
+const UI = { lesson: null, cal: { classId: '', month: null, day: null }, stu: {}, lastGradeType: null };
+let dataVersion = 0;
+
+async function loadAll() {
+  for (const s of STORES.filter(s => s !== 'kv')) {
+    S[s] = new Map((await idbAll(s)).map(o => [o.id, o]));
+  }
+  const kv = await idbAll('kv');
+  const stored = kv.find(k => k.key === 'settings')?.value || {};
+  S.settings = { ...structuredClone(DEFAULT_SETTINGS), ...stored, thresholds: { ...DEFAULT_SETTINGS.thresholds, ...(stored.thresholds || {}) } };
+  dataVersion++;
+}
+const saveErr = err => { console.error(err); toast('Speichern fehlgeschlagen: ' + (err?.message || err), { type: 'error', ms: 8000 }); };
+function save(store, obj) {
+  S[store].set(obj.id, obj); dataVersion++;
+  idb(store, 'readwrite', os => os.put(obj)).catch(saveErr);
+  requestPersistOnce();
+  return obj;
+}
+function saveMany(store, arr) {
+  arr.forEach(o => S[store].set(o.id, o)); dataVersion++;
+  return idb(store, 'readwrite', os => { arr.forEach(o => os.put(o)); }).catch(saveErr);
+}
+function remove(store, id) {
+  S[store].delete(id); dataVersion++;
+  idb(store, 'readwrite', os => os.delete(id)).catch(saveErr);
+}
+function removeMany(store, ids) {
+  ids.forEach(id => S[store].delete(id)); dataVersion++;
+  return idb(store, 'readwrite', os => { ids.forEach(id => os.delete(id)); }).catch(saveErr);
+}
+function saveSettings() { return idb('kv', 'readwrite', os => os.put({ key: 'settings', value: S.settings })).catch(saveErr); }
+let persistAsked = false;
+function requestPersistOnce() {
+  if (persistAsked || !navigator.storage?.persist) return;
+  persistAsked = true;
+  navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+}
+
+/* ---------- Domain helpers ---------- */
+let _idx = null, _idxV = -1;
+function idx() {
+  if (_idxV !== dataVersion) {
+    const byStudent = new Map(), byLesson = new Map();
+    for (const e of S.entries.values()) {
+      (byStudent.get(e.studentId) || byStudent.set(e.studentId, []).get(e.studentId)).push(e);
+      if (e.lessonId) (byLesson.get(e.lessonId) || byLesson.set(e.lessonId, []).get(e.lessonId)).push(e);
+    }
+    _idx = { byStudent, byLesson }; _idxV = dataVersion;
+  }
+  return _idx;
+}
+const scaleOf = c => SCALES[c?.scale] || SCALES.de_tendenz;
+function gradeTone(scaleKey, v) {
+  if (v == null || isNaN(v)) return '';
+  const s = SCALES[scaleKey] || SCALES.de_tendenz;
+  if (s.lowerBetter) return v <= s.good ? 'good' : v >= s.bad ? 'bad' : 'mid';
+  return v >= s.good ? 'good' : v < s.bad ? 'bad' : 'mid';
+}
+const scaleNum = (c, label) => scaleOf(c).values.find(([l]) => l === label)?.[1];
+const classes = (all = false) => [...S.classes.values()].filter(c => all || !c.archived).sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
+const byName = (a, b) => (a.lastName || '').localeCompare(b.lastName || '', 'de') || (a.firstName || '').localeCompare(b.firstName || '', 'de');
+const studentsOf = (cid, all = false) => [...S.students.values()].filter(s => s.classId === cid && (all || !s.inactive)).sort(byName);
+const fullName = s => `${s.firstName || ''} ${s.lastName || ''}`.trim();
+const listName = s => s.lastName ? `${s.lastName}, ${s.firstName}` : s.firstName;
+const allEntries = () => [...S.entries.values()];
+const studentEntries = sid => idx().byStudent.get(sid) || [];
+const lessonEntries = lid => idx().byLesson.get(lid) || [];
+function findLesson(cid, date, p) { for (const l of S.lessons.values()) if (l.classId === cid && l.date === date && l.period === p) return l; return null; }
+const lessonHref = (cid, date, p) => `#/lesson/${cid}/${date}/${p}`;
+const periodInfo = p => S.settings.periods[p - 1];
+const periodTime = p => { const pi = periodInfo(p); return pi ? `${pi.start}–${pi.end}` : ''; };
+const weekdaysShown = () => S.settings.saturday ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
+const activeClass = id => { const c = S.classes.get(id); return c && !c.archived ? c : null; };
+const slotsFor = wd => [...S.timetable.values()].filter(t => t.weekday === wd && activeClass(t.classId)).sort((a, b) => a.period - b.period);
+const classSlots = cid => [...S.timetable.values()].filter(t => t.classId === cid);
+const dot = c => `<span class="cdot" style="background:${esc(c.color)}"></span>`;
+function currentPeriod() {
+  const m = nowMinutes(), ps = S.settings.periods;
+  for (let i = 0; i < ps.length; i++) if (m < hm(ps[i].end)) return i + 1;
+  return null;
+}
+function weightedAvg(gs) {
+  let s = 0, w = 0;
+  for (const g of gs) { const wt = g.weight ?? 1; if (typeof g.num === 'number') { s += g.num * wt; w += wt; } }
+  return w ? s / w : null;
+}
+function statsOf(entries) {
+  const st = { absent: 0, unexcused: 0, excused: 0, absentDays: new Set(), late: 0, lateMin: 0, forgot: 0, forgotBy: {}, grades: [], pos: 0, neg: 0, notes: 0 };
+  for (const e of entries) {
+    if (e.type === 'attendance') {
+      if (e.status === 'absent') { st.absent++; e.excused ? st.excused++ : st.unexcused++; st.absentDays.add(e.date); }
+      else { st.late++; st.lateMin += +e.minutes || 0; }
+    } else if (e.type === 'forgot') { st.forgot++; st.forgotBy[e.category] = (st.forgotBy[e.category] || 0) + 1; }
+    else if (e.type === 'grade') st.grades.push(e);
+    else if (e.type === 'remark') e.positive ? st.pos++ : st.neg++;
+    else if (e.type === 'note') st.notes++;
+  }
+  st.avg = weightedAvg(st.grades);
+  return st;
+}
+function recordHref(cid) {
+  const t = todayISO(), nowM = nowMinutes();
+  const s = classSlots(cid).filter(x => x.weekday === weekdayOf(t)).sort((a, b) => a.period - b.period);
+  const p = s.find(x => { const pi = periodInfo(x.period); return pi && nowM < hm(pi.end); })?.period ?? s[s.length - 1]?.period ?? currentPeriod() ?? 1;
+  return lessonHref(cid, t, p);
+}
+function adjacentLesson(cid, date, p, dir) {
+  const slots = classSlots(cid);
+  if (!slots.length) {
+    let d = date;
+    do { d = addDays(d, dir); } while (!weekdaysShown().includes(weekdayOf(d)));
+    return { date: d, period: p };
+  }
+  const order = (a, b) => dir * (a.period - b.period);
+  const same = slots.filter(s => s.weekday === weekdayOf(date) && (dir > 0 ? s.period > p : s.period < p)).sort(order);
+  if (same.length) return { date, period: same[0].period };
+  let d = date;
+  for (let i = 0; i < 28; i++) {
+    d = addDays(d, dir);
+    const ss = slots.filter(s => s.weekday === weekdayOf(d)).sort(order);
+    if (ss.length) return { date: d, period: ss[0].period };
+  }
+  return { date: addDays(date, dir), period: p };
+}
+function describeEntry(e) {
+  switch (e.type) {
+    case 'attendance': return e.status === 'absent' ? `Gefehlt (${e.excused ? 'entschuldigt' : 'unentschuldigt'})` : `Verspätet${e.minutes ? ` · ${e.minutes} Min.` : ''}`;
+    case 'forgot': return `Vergessen: ${e.category}`;
+    case 'grade': return `Note ${e.value} · ${e.gradeType || 'Note'}${e.weight != null && e.weight !== 1 ? ` (×${String(e.weight).replace('.', ',')})` : ''}`;
+    case 'remark': return `${e.positive ? 'Positiv' : 'Negativ'}${e.text ? '' : ''}`;
+    case 'note': return 'Notiz';
+  }
+  return e.type;
+}
+function badgeOf(e) {
+  switch (e.type) {
+    case 'attendance': return e.status === 'absent' ? ['b-absent', 'F'] : ['b-late', 'V'];
+    case 'forgot': return ['b-forgot', '!'];
+    case 'grade': return ['b-grade', esc(e.value)];
+    case 'remark': return e.positive ? ['b-pos', '+'] : ['b-neg', '−'];
+    default: return ['b-note', '✎'];
+  }
+}
+
+/* ---------- UI primitives ---------- */
+function toast(msg, { type = '', undo = null, ms = 3000 } = {}) {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button class="btn sm" type="button">Rückgängig</button>' : ''}`;
+  $('#toasts').appendChild(el);
+  const t = setTimeout(() => el.remove(), undo ? 6000 : ms);
+  if (undo) el.querySelector('button').onclick = () => { clearTimeout(t); el.remove(); undo(); };
+}
+const dlg = () => $('#modal');
+function openModal(html, { onSubmit, onOpen, onClose } = {}) {
+  const d = dlg();
+  d.innerHTML = html;
+  d.onclose = () => { onClose?.(); };
+  const form = d.querySelector('form');
+  if (form) form.onsubmit = async ev => {
+    ev.preventDefault();
+    const r = await onSubmit?.(new FormData(form), form, ev.submitter);
+    if (r !== false) d.close();
+  };
+  if (!d.open) d.showModal();
+  onOpen?.(d);
+  const first = d.querySelector('[autofocus]');
+  if (first) first.focus();
+}
+function closeModal() { if (dlg().open) dlg().close(); }
+function confirmDialog(msg, { ok = 'OK', danger = false, title = 'Bist du sicher?' } = {}) {
+  return new Promise(res => {
+    let done = false;
+    openModal(`<form class="modal-body"><h2>${esc(title)}</h2><p>${msg}</p>
+      <div class="modal-actions"><span class="spacer"></span><button type="button" class="btn" data-action="closeModal">Abbrechen</button>
+      <button class="btn ${danger ? 'danger solid' : 'primary'}">${esc(ok)}</button></div></form>`,
+      { onSubmit: () => { done = true; res(true); }, onClose: () => { if (!done) res(false); } });
+  });
+}
+function pageHead(title, sub = '', actions = '', back = '') {
+  return `<header class="page-head"><div>${back}<h1>${title}</h1>${sub ? `<p class="muted">${sub}</p>` : ''}</div>${actions ? `<div class="head-actions">${actions}</div>` : ''}</header>`;
+}
+function download(filename, content, mime) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+const notFound = () => `<div class="card empty"><h2>Nicht gefunden</h2><p>Dieser Eintrag existiert nicht (mehr).</p><a class="btn" href="#/">Zur Übersicht</a></div>`;
+const emptyNoClasses = () => `<div class="card empty"><h2>Noch keine Klassen</h2><p>Lege zuerst eine Klasse mit Schülerinnen und Schülern an.</p><div class="btn-row center"><button class="btn primary" data-action="newClass">Klasse anlegen</button><button class="btn" data-action="seedDemo">Beispieldaten laden</button></div></div>`;
+function periodOptions(sel) {
+  const ps = S.settings.periods;
+  let html = ps.map((p, i) => opt(i + 1, `${i + 1}. Stunde (${p.start}–${p.end})`, i + 1 === sel)).join('');
+  if (sel > ps.length) html += opt(sel, `${sel}. Stunde`, true);
+  return html;
+}
+
+/* ---------- Calendar helpers ---------- */
+function monthDays(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const start = new Date(y, m - 1, 1 - ((first.getDay() + 6) % 7));
+  const days = [];
+  for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); days.push(toISO(d)); }
+  const inMonth = iso => +iso.slice(5, 7) === m;
+  while (days.length > 28 && !inMonth(days[days.length - 7])) days.splice(-7);
+  return days;
+}
+const shiftMonth = (ym, dir) => { if (!+dir) return todayISO().slice(0, 7); const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + +dir, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+function monthNav(ym, action, extra = '') {
+  const [y, m] = ym.split('-').map(Number);
+  return `<div class="month-nav"><button class="btn icon" type="button" data-action="${action}" data-dir="-1" ${extra} aria-label="Vorheriger Monat">‹</button><b>${MONTHS[m - 1]} ${y}</b><button class="btn icon" type="button" data-action="${action}" data-dir="1" ${extra} aria-label="Nächster Monat">›</button><button class="btn sm" type="button" data-action="${action}" data-dir="0" ${extra}>Heute</button></div>`;
+}
+function calGrid(ym, cellFn, dayAction, selected, extra = '', cls = '') {
+  const m = +ym.slice(5, 7), t = todayISO();
+  return `<div class="cal ${cls}"><div class="cal-head">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => `<div>${d}</div>`).join('')}</div>
+    <div class="cal-grid">${monthDays(ym).map(iso => {
+      const c = ['cal-day', +iso.slice(5, 7) !== m && 'out', [0, 6].includes(weekdayOf(iso)) && 'we', iso === t && 'today', iso === selected && 'sel'].filter(Boolean).join(' ');
+      return `<button type="button" class="${c}" data-action="${dayAction}" data-day="${iso}" ${extra} aria-label="${fmtDate(iso)}"><span class="dnum">${+iso.slice(8)}</span>${cellFn(iso)}</button>`;
+    }).join('')}</div></div>`;
+}
+
+/* =====================================================================
+   Views
+   ===================================================================== */
+function todayList(t) {
+  const slots = slotsFor(weekdayOf(t));
+  if (!slots.length) return `<p class="muted">Laut Stundenplan heute keine Stunden.</p><div class="btn-row"><a class="btn sm" href="#/record">Stunde erfassen</a><a class="btn sm" href="#/timetable">Stundenplan pflegen</a></div>`;
+  const nowM = nowMinutes();
+  return `<ul class="list">${slots.map(s => {
+    const c = S.classes.get(s.classId), l = findLesson(c.id, t, s.period), pi = periodInfo(s.period);
+    const isNow = t === todayISO() && pi && nowM >= hm(pi.start) && nowM < hm(pi.end);
+    const status = l?.cancelled ? '<span class="badge">Ausfall</span>' : l ? '<span class="badge ok">erfasst</span>' : '<span class="badge warn">offen</span>';
+    return `<li><a class="list-link ${isNow ? 'now' : ''}" href="${lessonHref(c.id, t, s.period)}"><span class="period">${s.period}.</span>
+      <span class="grow"><b>${dot(c)} ${esc(c.name)} <span class="muted" style="font-weight:400">${esc(c.subject || '')}</span></b><small class="muted">${periodTime(s.period)}${s.room ? ` · Raum ${esc(s.room)}` : ''}</small></span>
+      ${isNow ? '<span class="badge info">jetzt</span>' : ''}${status}</a></li>`;
+  }).join('')}</ul>`;
+}
+function unrecordedLessons(days = 14) {
+  const out = [], t = todayISO(), nowM = nowMinutes();
+  for (let i = days; i >= 0; i--) {
+    const d = addDays(t, -i);
+    for (const s of slotsFor(weekdayOf(d))) {
+      if (d < toISO(new Date(s.createdAt || 0))) continue;
+      if (i === 0) { const pi = periodInfo(s.period); if (!pi || hm(pi.end) > nowM) continue; }
+      if (!findLesson(s.classId, d, s.period)) out.push({ date: d, period: s.period, classId: s.classId });
+    }
+  }
+  return out.reverse();
+}
+function computeWarnings() {
+  const th = S.settings.thresholds, t = todayISO(), since = addDays(t, -th.forgotDays), cutoff = addDays(t, -th.noGradeDays);
+  const out = [];
+  for (const c of classes()) {
+    const studs = studentsOf(c.id);
+    const missing = [];
+    for (const s of studs) {
+      const es = studentEntries(s.id);
+      const fc = {};
+      for (const e of es) if (e.type === 'forgot' && e.date >= since) fc[e.category] = (fc[e.category] || 0) + 1;
+      for (const [cat, n] of Object.entries(fc)) if (n >= th.forgot) out.push({ level: 'warn', s, c, text: `${n}× ${cat} vergessen in ${th.forgotDays} Tagen` });
+      const unex = es.filter(e => e.type === 'attendance' && e.status === 'absent' && !e.excused).length;
+      if (unex >= th.unexcused) out.push({ level: 'bad', s, c, text: `${unex} unentschuldigte Fehlstunden` });
+      const avg = weightedAvg(es.filter(e => e.type === 'grade'));
+      if (avg != null && gradeTone(c.scale, avg) === 'bad') out.push({ level: 'bad', s, c, text: `Notenschnitt ${fmtAvg(avg)}` });
+      if (!es.some(e => e.type === 'grade' && e.date >= cutoff)) missing.push(s);
+    }
+    if (missing.length && (c.createdAt || 0) < parseISO(cutoff).getTime()) out.push({ level: 'info', c, text: `${missing.length} ${missing.length === 1 ? 'Person' : 'Personen'} ohne Note seit ${th.noGradeDays} Tagen`, href: `#/class/${c.id}?tab=grades` });
+  }
+  const rank = { bad: 0, warn: 1, info: 2 };
+  return out.sort((a, b) => rank[a.level] - rank[b.level]);
+}
+
+function viewDashboard() {
+  const t = todayISO(), h = new Date().getHours();
+  const greet = h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : 'Guten Abend';
+  const cls = classes();
+  if (!cls.length) return pageHead(greet, fmtDateLong(t)) + `<div class="card empty"><h2>Willkommen im Klassenbuch</h2>
+    <p>Alle Daten bleiben lokal auf diesem Gerät. Lege deine erste Klasse an – oder lade Beispieldaten, um alles auszuprobieren.</p>
+    <div class="btn-row center"><button class="btn primary" data-action="newClass">Klasse anlegen</button><button class="btn" data-action="seedDemo">Beispieldaten laden</button></div></div>`;
+
+  const active = new Map(); cls.forEach(c => studentsOf(c.id).forEach(s => active.set(s.id, s)));
+  const es = allEntries().filter(e => active.has(e.studentId));
+  const wk = startOfWeek(t), we = es.filter(e => e.date >= wk && e.date <= t);
+  const cnt = (arr, f) => arr.filter(f).length;
+  const tiles = [
+    [cnt(we, e => e.type === 'attendance' && e.status === 'absent'), 'Fehlstunden', 'diese Woche'],
+    [cnt(we, e => e.type === 'attendance' && e.status === 'late'), 'Verspätungen', 'diese Woche'],
+    [cnt(we, e => e.type === 'forgot'), 'Vergessen', 'diese Woche'],
+    [cnt(we, e => e.type === 'grade'), 'Noten', 'diese Woche'],
+    [active.size, 'Schüler:innen', `in ${cls.length} ${cls.length === 1 ? 'Klasse' : 'Klassen'}`],
+  ];
+
+  let banner = '';
+  const lb = S.settings.lastBackup;
+  if (S.entries.size && (!lb || daysBetween(lb.slice(0, 10), t) > 14))
+    banner = `<div class="banner warn"><span class="grow"><b>Datensicherung empfohlen.</b> ${lb ? `Letzte Sicherung am ${fmtDate(lb.slice(0, 10))}.` : 'Es wurde noch nie gesichert.'} Browserdaten können verloren gehen.</span><button class="btn sm" data-action="exportJSON">Jetzt sichern</button></div>`;
+
+  const warnings = computeWarnings();
+  const open = unrecordedLessons();
+  const pending = [...active.values()].map(s => ({ s, n: studentEntries(s.id).filter(e => e.type === 'attendance' && e.status === 'absent' && !e.excused).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
+  const recent = es.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
+  const bdays = [...active.values()].filter(s => s.birthday).map(s => {
+    const [, m, d] = s.birthday.split('-').map(Number);
+    let next = toISO(new Date(new Date().getFullYear(), m - 1, d));
+    if (next < t) next = toISO(new Date(new Date().getFullYear() + 1, m - 1, d));
+    return { s, next, in: daysBetween(t, next) };
+  }).filter(x => x.in <= 7).sort((a, b) => a.in - b.in);
+
+  const since30 = addDays(t, -30);
+  const overview = cls.map(c => {
+    const studs = studentsOf(c.id), ids = new Set(studs.map(s => s.id));
+    const ce = es.filter(e => ids.has(e.studentId));
+    const avgs = studs.map(s => weightedAvg(studentEntries(s.id).filter(e => e.type === 'grade'))).filter(v => v != null);
+    const avg = avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : null;
+    const last = [...S.lessons.values()].filter(l => l.classId === c.id && !l.cancelled).sort((a, b) => b.date.localeCompare(a.date))[0];
+    return `<tr class="click" data-action="go" data-href="#/class/${c.id}"><td><a href="#/class/${c.id}">${dot(c)} ${esc(c.name)}</a> <small class="muted">${esc(c.subject || '')}</small></td>
+      <td class="num">${studs.length}</td><td class="num">${cnt(ce, e => e.type === 'attendance' && e.status === 'absent' && e.date >= since30)}</td>
+      <td class="num">${cnt(ce, e => e.type === 'forgot' && e.date >= since30)}</td>
+      <td class="num"><span class="grade-pill tone-${gradeTone(c.scale, avg)}">${fmtAvg(avg)}</span></td>
+      <td class="num">${last ? fmtShort(last.date) : '–'}</td></tr>`;
+  }).join('');
+
+  return pageHead(greet, fmtDateLong(t), `<a class="btn primary" href="#/record">${icon('record').replace('<svg', '<svg width="20" height="20"')} Stunde erfassen</a>`) + banner +
+    `<div class="tiles">${tiles.map(([v, l, s]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div><div class="s">${s}</div></div>`).join('')}</div>
+    <div class="grid-2">
+      <div class="stack">
+        <section class="card"><div class="card-head"><h2>Heute</h2><a href="#/timetable" class="btn sm">Stundenplan</a></div>${todayList(t)}</section>
+        ${open.length ? `<section class="card"><div class="card-head"><h2>Nicht erfasste Stunden</h2><span class="badge warn">${open.length}</span></div>
+          <ul class="list">${open.slice(0, 8).map(o => { const c = S.classes.get(o.classId); return `<li><a class="list-link" href="${lessonHref(c.id, o.date, o.period)}"><span class="period">${o.period}.</span><span class="grow"><b>${dot(c)} ${esc(c.name)}</b><small class="muted">${fmtDate(o.date)}</small></span><span class="badge">öffnen</span></a></li>`; }).join('')}</ul>
+          ${open.length > 8 ? `<p class="muted"><small>… und ${open.length - 8} weitere</small></p>` : ''}</section>` : ''}
+        <section class="card"><h2>Klassen im Überblick</h2><div class="table-wrap"><table class="data"><thead><tr><th>Klasse</th><th class="num">SuS</th><th class="num">Fehlst. 30 T.</th><th class="num">Vergessen 30 T.</th><th class="num">Ø</th><th class="num">Zuletzt</th></tr></thead><tbody>${overview}</tbody></table></div></section>
+      </div>
+      <div class="stack">
+        <section class="card"><div class="card-head"><h2>Hinweise</h2>${warnings.length ? `<span class="badge">${warnings.length}</span>` : ''}</div>
+          ${warnings.length ? `<ul class="list">${warnings.slice(0, 12).map(w => `<li><a class="list-link" href="${w.href || `#/student/${w.s.id}`}"><span class="badge ${w.level}">${w.level === 'bad' ? '!' : w.level === 'warn' ? '!' : 'i'}</span><span class="grow"><b>${w.s ? esc(fullName(w.s)) : esc(w.c.name)}</b><small class="muted">${w.s ? esc(w.c.name) + ' · ' : ''}${esc(w.text)}</small></span></a></li>`).join('')}</ul>${warnings.length > 12 ? `<p class="muted"><small>… und ${warnings.length - 12} weitere</small></p>` : ''}`
+          : '<p class="muted">Keine Auffälligkeiten. 🎉</p>'}</section>
+        ${pending.length ? `<section class="card"><h2>Offene Entschuldigungen</h2><ul class="list">${pending.slice(0, 8).map(x => `<li><a class="list-link" href="#/student/${x.s.id}?filter=pending"><span class="grow"><b>${esc(fullName(x.s))}</b><small class="muted">${esc(S.classes.get(x.s.classId)?.name || '')}</small></span><span class="badge ${x.n >= S.settings.thresholds.unexcused ? 'bad' : 'warn'}">${x.n} Std.</span></a></li>`).join('')}</ul></section>` : ''}
+        ${bdays.length ? `<section class="card"><h2>Geburtstage</h2><ul class="list">${bdays.map(b => `<li><a class="list-link" href="#/student/${b.s.id}"><span class="grow"><b>${esc(fullName(b.s))}</b><small class="muted">${esc(S.classes.get(b.s.classId)?.name || '')} · ${fmtShort(b.next)}</small></span><span class="badge ${b.in === 0 ? 'ok' : ''}">${b.in === 0 ? 'heute 🎂' : b.in === 1 ? 'morgen' : `in ${b.in} Tagen`}</span></a></li>`).join('')}</ul></section>` : ''}
+        <section class="card"><h2>Letzte Einträge</h2>${recent.length ? recent.map(e => entryItem(e, true)).join('') : '<p class="muted">Noch keine Einträge.</p>'}</section>
+      </div>
+    </div>`;
+}
+
+function entryItem(e, showName = false) {
+  const [bc, bl] = badgeOf(e);
+  const s = S.students.get(e.studentId), c = S.classes.get(e.classId);
+  const l = e.lessonId ? S.lessons.get(e.lessonId) : null;
+  const meta = [showName ? fmtDate(e.date) : null, e.period ? `${e.period}. Std.` : null, c && showName ? c.name : null, l?.topic ? l.topic : null].filter(Boolean).map(esc).join(' · ');
+  const pendingBtn = e.type === 'attendance' && e.status === 'absent' && !e.excused ? `<button class="btn sm" data-action="excuse" data-id="${e.id}">entschuldigen</button>` : '';
+  return `<div class="tl-item" data-action="editEntry" data-id="${e.id}" role="button" tabindex="0"><span class="tl-badge ${bc}">${bl}</span>
+    <span class="grow"><div>${showName && s ? `<b>${esc(fullName(s))}</b> · ` : ''}${esc(describeEntry(e))}${e.text ? ` – ${esc(e.text)}` : ''}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</span>${pendingBtn}</div>`;
+}
+
+/* ---------- Record picker ---------- */
+function viewRecord() {
+  const cls = classes(), t = todayISO();
+  if (!cls.length) return pageHead('Stunde erfassen') + emptyNoClasses();
+  const slots = slotsFor(weekdayOf(t)), cp = currentPeriod();
+  const sug = slots.find(s => s.period === cp) || slots.find(s => s.period > (cp || 0));
+  const defClass = sug?.classId || cls[0].id, defPeriod = sug?.period || cp || 1;
+  return pageHead('Stunde erfassen', fmtDateLong(t)) + `<div class="grid-2">
+    <section class="card"><h2>Heute laut Stundenplan</h2>${todayList(t)}</section>
+    <section class="card"><h2>Beliebige Stunde öffnen</h2>
+      <form data-submit="openLesson" class="form-stack">
+        <label>Klasse<select name="classId">${cls.map(c => opt(c.id, c.name + (c.subject ? ' · ' + c.subject : ''), c.id === defClass)).join('')}</select></label>
+        <label>Datum<input type="date" name="date" value="${t}" required></label>
+        <label>Stunde<select name="period">${periodOptions(defPeriod)}</select></label>
+        <button class="btn primary">Öffnen</button>
+      </form></section></div>`;
+}
+
+/* ---------- Lesson (main entry screen) ---------- */
+function viewLesson(cid, date, p) {
+  p = +p;
+  const c = S.classes.get(cid);
+  if (!c) return notFound();
+  UI.lesson = { classId: cid, date, period: p };
+  const l = findLesson(cid, date, p);
+  const studs = studentsOf(cid);
+  const les = l ? lessonEntries(l.id) : [];
+  const bySt = groupBy(les, e => e.studentId);
+  const absent = les.filter(e => e.type === 'attendance' && e.status === 'absent').length;
+  const late = les.filter(e => e.type === 'attendance' && e.status === 'late').length;
+  const forgot = les.filter(e => e.type === 'forgot').length;
+  const prev = adjacentLesson(cid, date, p, -1), next = adjacentLesson(cid, date, p, 1);
+  const prevRec = previousLessonRecord(cid, date, p);
+  const head = pageHead(`${dot(c)} ${esc(c.name)}${c.subject ? ` <span class="muted" style="font-weight:400">${esc(c.subject)}</span>` : ''}`,
+    `${fmtDateLong(date)} · ${p}. Stunde${periodTime(p) ? ` (${periodTime(p)})` : ''}`,
+    `<a class="btn icon" href="${lessonHref(cid, prev.date, prev.period)}" title="Vorherige Stunde" aria-label="Vorherige Stunde">‹</a>
+     <input type="date" value="${date}" data-change="lessonDate" aria-label="Datum">
+     <select data-change="lessonPeriod" aria-label="Stunde">${periodOptions(p)}</select>
+     <a class="btn icon" href="${lessonHref(cid, next.date, next.period)}" title="Nächste Stunde" aria-label="Nächste Stunde">›</a>`,
+    `<a class="back" href="#/class/${c.id}">‹ Klasse ${esc(c.name)}</a>`);
+  return head + (l?.cancelled ? `<div class="banner warn"><span class="grow">Diese Stunde ist als <b>ausgefallen</b> markiert.</span><button class="btn sm" data-action="toggleCancelled">Rückgängig</button></div>` : '') +
+    `<section class="card lesson-meta">
+      <div class="form-grid">
+        <label>Thema der Stunde<input id="lesson-topic" data-change="lessonField" data-field="topic" value="${esc(l?.topic || '')}" placeholder="z. B. Einführung Bruchrechnung"></label>
+        <label>Hausaufgaben<input id="lesson-homework" data-change="lessonField" data-field="homework" value="${esc(l?.homework || '')}" placeholder="z. B. Buch S. 42 Nr. 3"></label>
+      </div>
+      ${prevRec?.homework ? `<p class="muted"><small>Hausaufgabe aus der letzten Stunde (${fmtShort(prevRec.date)}): <b>${esc(prevRec.homework)}</b></small></p>` : ''}
+      <div class="btn-row">
+        ${l ? `<span class="btn ok" aria-live="polite">✓ Stunde erfasst</span>` : `<button class="btn primary" data-action="markDone">✓ Alle anwesend – Stunde speichern</button>`}
+        ${prevRec ? `<button class="btn" data-action="copyAbsences">Fehlende aus ${prevRec.date === date ? `${prevRec.period}. Std.` : fmtShort(prevRec.date)} übernehmen</button>` : ''}
+        ${l?.cancelled ? '' : `<button class="btn" data-action="toggleCancelled">Stunde fällt aus</button>`}
+        ${l ? `<button class="btn danger" data-action="deleteLesson">Stunde löschen</button>` : ''}
+      </div>
+    </section>
+    <div class="summary-bar"><span>Anwesend <b>${studs.length - absent}</b> / ${studs.length}</span><span>Fehlend <b>${absent}</b></span><span>Verspätet <b>${late}</b></span><span>Vergessen <b>${forgot}</b></span><span class="spacer"></span><a href="#/class/${c.id}" class="btn sm">+ Schüler:innen</a></div>
+    ${studs.length ? `<section class="roster">${studs.map(s => rosterRow(s, bySt.get(s.id) || [], c)).join('')}</section>`
+      : `<div class="card empty"><p>Diese Klasse hat noch keine Schüler:innen.</p><button class="btn primary" data-action="addStudents" data-id="${c.id}">Schüler:innen hinzufügen</button></div>`}`;
+}
+function rosterRow(s, es, c) {
+  const att = es.find(e => e.type === 'attendance');
+  const status = att?.status || 'present';
+  const forgotSet = new Set(es.filter(e => e.type === 'forgot').map(e => e.category));
+  const others = es.filter(e => ['grade', 'remark', 'note'].includes(e.type)).sort((a, b) => a.createdAt - b.createdAt);
+  let extra = '';
+  if (status === 'absent') extra = `<button class="chip-toggle ${att.excused ? 'on info' : ''}" data-action="toggleExcused" data-id="${att.id}" aria-pressed="${!!att.excused}">${att.excused ? '✓ entsch.' : 'entsch.?'}</button>`;
+  else if (status === 'late') extra = `<input type="number" id="min-${att.id}" min="1" max="90" inputmode="numeric" value="${att.minutes ?? ''}" placeholder="Min." data-change="lateMinutes" data-id="${att.id}" aria-label="Minuten verspätet">`;
+  return `<div class="roster-row status-${status}">
+    <div class="who"><a href="#/student/${s.id}" class="name">${esc(listName(s))}</a>
+      <div class="chips">${others.map(e => entryChip(e, c)).join('')}</div></div>
+    <div class="seg" role="group" aria-label="Anwesenheit">${['present', 'absent', 'late'].map(st => `<button type="button" class="${status === st ? 'on ' + st : ''}" data-action="setAtt" data-sid="${s.id}" data-status="${st}" aria-pressed="${status === st}">${ATT_LABEL[st]}</button>`).join('')}</div>
+    <div class="att-extra">${extra}</div>
+    <div class="rbreak" aria-hidden="true"></div>
+    <div class="forgot">${S.settings.forgotCategories.map(cat => `<button type="button" class="chip-toggle ${forgotSet.has(cat) ? 'on' : ''}" data-action="toggleForgot" data-sid="${s.id}" data-cat="${esc(cat)}" aria-pressed="${forgotSet.has(cat)}">${esc(cat)}</button>`).join('')}</div>
+    <div class="quick">
+      <button type="button" class="btn sm" data-action="quickGrade" data-sid="${s.id}">Note</button>
+      <button type="button" class="btn sm pos" data-action="quickRemark" data-sid="${s.id}" data-pos="1" aria-label="Positive Bemerkung">+</button>
+      <button type="button" class="btn sm neg" data-action="quickRemark" data-sid="${s.id}" data-pos="0" aria-label="Negative Bemerkung">−</button>
+      <button type="button" class="btn sm" data-action="quickNote" data-sid="${s.id}">Notiz</button>
+    </div>
+  </div>`;
+}
+function entryChip(e, c) {
+  if (e.type === 'grade') return `<button type="button" class="chip grade" data-action="editEntry" data-id="${e.id}"><b>${esc(e.value)}</b><span>${esc(e.gradeType || '')}${e.text ? ' · ' + esc(e.text) : ''}</span></button>`;
+  if (e.type === 'remark') return `<button type="button" class="chip ${e.positive ? 'pos' : 'neg'}" data-action="editEntry" data-id="${e.id}"><b>${e.positive ? '+' : '−'}</b><span>${esc(e.text || (e.positive ? 'positiv' : 'negativ'))}</span></button>`;
+  return `<button type="button" class="chip note" data-action="editEntry" data-id="${e.id}">✎ <span>${esc(e.text || 'Notiz')}</span></button>`;
+}
+function previousLessonRecord(cid, date, p) {
+  return [...S.lessons.values()].filter(l => l.classId === cid && !l.cancelled && (l.date < date || (l.date === date && l.period < p)))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.period - a.period)[0] || null;
+}
+function ensureLesson() {
+  const { classId, date, period } = UI.lesson;
+  let l = findLesson(classId, date, period);
+  if (!l) l = save('lessons', { id: uid(), classId, date, period, topic: '', homework: '', cancelled: false, createdAt: Date.now() });
+  return l;
+}
+function addLessonEntry(sid, data) {
+  const l = ensureLesson();
+  return save('entries', { id: uid(), studentId: sid, classId: l.classId, lessonId: l.id, date: l.date, period: l.period, createdAt: Date.now(), text: '', ...data });
+}
+function setAttendance(sid, status) {
+  const l = ensureLesson();
+  const cur = lessonEntries(l.id).find(e => e.studentId === sid && e.type === 'attendance');
+  if (status === 'present') { if (cur) remove('entries', cur.id); }
+  else if (cur) { if (cur.status !== status) { cur.status = status; cur.excused = false; save('entries', cur); } }
+  else addLessonEntry(sid, { type: 'attendance', status, excused: false, minutes: null });
+  render();
+}
+function toggleForgot(sid, cat) {
+  const l = ensureLesson();
+  const cur = lessonEntries(l.id).find(e => e.studentId === sid && e.type === 'forgot' && e.category === cat);
+  if (cur) remove('entries', cur.id); else addLessonEntry(sid, { type: 'forgot', category: cat });
+  render();
+}
+
+/* ---------- Quick-entry modals (lesson screen) ---------- */
+const NO_ENTER = '<button type="submit" disabled hidden aria-hidden="true"></button>';
+function quickGrade(sid) {
+  const s = S.students.get(sid), c = S.classes.get(s.classId), sc = scaleOf(c);
+  const types = S.settings.gradeTypes;
+  const sel = types.find(t => t.name === UI.lastGradeType) || types[0] || { name: 'Mündlich', weight: 1 };
+  openModal(`<form class="modal-body">${NO_ENTER}<h2>Note für ${esc(fullName(s))}</h2>
+    <div class="chip-radios">${types.map(t => `<label><input type="radio" name="gradeType" value="${esc(t.name)}" data-weight="${t.weight}" ${t.name === sel.name ? 'checked' : ''}><span>${esc(t.name)}</span></label>`).join('')}</div>
+    <div class="form-grid"><label>Gewichtung<input type="number" name="weight" step="0.25" min="0" value="${sel.weight}"></label><label>Kommentar (optional)<input name="text" placeholder="z. B. Vokabeltest"></label></div>
+    <div class="grade-pad">${sc.values.map(([lab, v]) => `<button name="value" value="${esc(lab)}" class="grade-btn tone-${gradeTone(c.scale, v)}">${esc(lab)}</button>`).join('')}</div>
+    <div class="modal-actions"><span class="muted"><small>Tippe auf eine Note, um sie zu speichern.</small></span><span class="spacer"></span><button type="button" class="btn" data-action="closeModal">Abbrechen</button></div></form>`, {
+    onOpen: d => d.querySelectorAll('input[name=gradeType]').forEach(r => r.addEventListener('change', () => { d.querySelector('[name=weight]').value = r.dataset.weight; })),
+    onSubmit: (fd, form, sub) => {
+      if (!sub || sub.name !== 'value') return false;
+      const w = parseFloat(fd.get('weight'));
+      UI.lastGradeType = fd.get('gradeType');
+      addLessonEntry(sid, { type: 'grade', value: sub.value, num: scaleNum(c, sub.value), gradeType: fd.get('gradeType') || '', weight: isNaN(w) ? 1 : w, text: fd.get('text').trim() });
+      toast(`Note ${sub.value} für ${fullName(s)} gespeichert`);
+      render();
+    },
+  });
+}
+function quickRemark(sid, positive) {
+  const s = S.students.get(sid);
+  const presets = positive ? S.settings.remarkPos : S.settings.remarkNeg;
+  openModal(`<form class="modal-body"><h2>${positive ? 'Positive' : 'Negative'} Bemerkung</h2><p class="muted">${esc(fullName(s))}</p>
+    <label>Text<input name="text" autofocus placeholder="Eigener Text …"></label>
+    <div class="modal-actions" style="margin:0 0 14px"><button class="btn primary" name="save" value="1">Speichern</button></div>
+    ${presets.length ? `<h3>Vorlagen</h3><div class="preset-list">${presets.map(p => `<button class="chip ${positive ? 'pos' : 'neg'}" name="preset" value="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
+    <div class="modal-actions"><span class="spacer"></span><button type="button" class="btn" data-action="closeModal">Abbrechen</button></div></form>`, {
+    onSubmit: (fd, form, sub) => {
+      const text = sub?.name === 'preset' ? sub.value : fd.get('text').trim();
+      addLessonEntry(sid, { type: 'remark', positive, text });
+      render();
+    },
+  });
+}
+function quickNote(sid) {
+  const s = S.students.get(sid);
+  openModal(`<form class="modal-body"><h2>Notiz</h2><p class="muted">${esc(fullName(s))}</p>
+    <label>Notiz<textarea name="text" rows="4" required autofocus></textarea></label>
+    <div class="modal-actions"><span class="spacer"></span><button type="button" class="btn" data-action="closeModal">Abbrechen</button><button class="btn primary">Speichern</button></div></form>`, {
+    onSubmit: fd => { addLessonEntry(sid, { type: 'note', text: fd.get('text').trim() }); render(); },
+  });
+}
+
+/* ---------- Generic entry editor ---------- */
+function openEntryEditor(e, sid) {
+  const isNew = !e;
+  const s = S.students.get(sid || e?.studentId);
+  if (!s) return;
+  const c = S.classes.get(s.classId), sc = scaleOf(c);
+  const gt0 = S.settings.gradeTypes[0] || { name: 'Mündlich', weight: 1 };
+  e = e || { type: 'note', date: todayISO(), period: null, status: 'absent', excused: false, minutes: null, category: S.settings.forgotCategories[0], value: sc.values[0][0], gradeType: gt0.name, weight: gt0.weight, positive: true, text: '' };
+  const cats = [...new Set([...S.settings.forgotCategories, ...(e.category ? [e.category] : [])])];
+  const gts = [...new Set([...S.settings.gradeTypes.map(g => g.name), ...(e.gradeType ? [e.gradeType] : [])])];
+  const vals = sc.values.map(v => v[0]);
+  if (e.value && !vals.includes(e.value)) vals.push(e.value);
+  openModal(`<form class="modal-body entry-form" data-type="${e.type}">
+    <h2>${isNew ? 'Eintrag hinzufügen' : 'Eintrag bearbeiten'}</h2><p class="muted">${esc(fullName(s))} · ${esc(c?.name || '')}</p>
+    <div class="form-grid">
+      <label>Art<select name="type" ${isNew ? '' : 'disabled'} data-change="entryType">${Object.entries(ENTRY_TYPES).map(([k, l]) => opt(k, l, k === e.type)).join('')}</select></label>
+      <label>Datum<input type="date" name="date" required value="${e.date}"></label>
+      <label>Stunde<select name="period">${opt('', '–', !e.period)}${S.settings.periods.map((_, i) => opt(i + 1, `${i + 1}. Stunde`, e.period === i + 1)).join('')}</select></label>
+    </div>
+    <div class="form-grid f f-attendance">
+      <label>Status<select name="status">${opt('absent', 'Gefehlt', e.status === 'absent')}${opt('late', 'Verspätet', e.status === 'late')}</select></label>
+      <label>Minuten (Verspätung)<input type="number" name="minutes" min="0" value="${e.minutes ?? ''}"></label>
+      <label class="check"><input type="checkbox" name="excused" ${e.excused ? 'checked' : ''}> entschuldigt</label>
+    </div>
+    <div class="form-grid f f-forgot"><label>Was wurde vergessen?<select name="category">${cats.map(x => opt(x, x, x === e.category)).join('')}</select></label></div>
+    <div class="form-grid f f-grade">
+      <label>Note<select name="value">${vals.map(v => opt(v, v, v === e.value)).join('')}</select></label>
+      <label>Notenart<select name="gradeType">${gts.map(x => opt(x, x, x === e.gradeType)).join('')}</select></label>
+      <label>Gewichtung<input type="number" step="0.25" min="0" name="weight" value="${e.weight ?? 1}"></label>
+    </div>
+    <div class="form-grid f f-remark"><label>Art<select name="positive">${opt('1', 'Positiv', e.positive)}${opt('0', 'Negativ', !e.positive)}</select></label></div>
+    <label>Text / Kommentar<textarea name="text" rows="3">${esc(e.text)}</textarea></label>
+    <div class="modal-actions">${isNew ? '' : `<button type="button" class="btn danger" data-action="deleteEntry" data-id="${e.id}">Löschen</button>`}<span class="spacer"></span>
+      <button type="button" class="btn" data-action="closeModal">Abbrechen</button><button class="btn primary">Speichern</button></div></form>`, {
+    onSubmit: fd => {
+      const type = isNew ? fd.get('type') : e.type;
+      const date = fd.get('date'), period = fd.get('period') ? +fd.get('period') : null;
+      const classId = e.classId || s.classId;
+      const lesson = period ? findLesson(classId, date, period) : null;
+      const out = { ...e, id: e.id || uid(), studentId: s.id, classId, createdAt: e.createdAt || Date.now(), type, date, period, lessonId: lesson?.id || null, text: fd.get('text').trim() };
+      if (type === 'attendance') { out.status = fd.get('status'); out.excused = fd.has('excused'); out.minutes = fd.get('minutes') ? +fd.get('minutes') : null; }
+      if (type === 'forgot') out.category = fd.get('category');
+      if (type === 'grade') {
+        out.value = fd.get('value'); out.num = scaleNum(c, out.value) ?? (out.value === e.value ? e.num : parseFloat(String(out.value).replace(',', '.')));
+        out.gradeType = fd.get('gradeType'); const w = parseFloat(fd.get('weight')); out.weight = isNaN(w) ? 1 : w;
+      }
+      if (type === 'remark') out.positive = fd.get('positive') === '1';
+      save('entries', out);
+      toast(isNew ? 'Eintrag hinzugefügt' : 'Eintrag gespeichert');
+      render();
+    },
+  });
+}
+function deleteEntry(id) {
+  const e = S.entries.get(id);
+  if (!e) return;
+  remove('entries', id);
+  closeModal(); render();
+  toast('Eintrag gelöscht', { undo: () => { save('entries', e); render(); } });
+}
+
+/* ---------- Classes ---------- */
+function viewClasses() {
+  const cls = classes(), archived = classes(true).filter(c => c.archived);
+  const card = c => {
+    const n = studentsOf(c.id).length;
+    return `<a class="card list-link" style="padding:16px;border-left:6px solid ${esc(c.color)}" href="#/class/${c.id}"><span class="grow"><b style="font-size:1.15rem">${esc(c.name)}</b><small class="muted">${esc([c.subject, c.schoolYear].filter(Boolean).join(' · '))}</small><small class="muted">${n} Schüler:innen · ${esc(scaleOf(c).name)}</small></span><span class="muted">›</span></a>`;
+  };
+  return pageHead('Klassen', `${cls.length} aktive ${cls.length === 1 ? 'Klasse' : 'Klassen'}`, `<button class="btn primary" data-action="newClass">+ Neue Klasse</button>`) +
+    (cls.length ? `<div class="grid-2">${cls.map(card).join('')}</div>` : emptyNoClasses()) +
+    (archived.length ? `<h2 style="margin-top:28px">Archiviert</h2><div class="grid-2" style="opacity:.75">${archived.map(card).join('')}</div>` : '');
+}
+function viewClass(id, q) {
+  const c = S.classes.get(id);
+  if (!c) return notFound();
+  const tab = q.get('tab') || 'students';
+  const studs = studentsOf(id), inactive = studentsOf(id, true).filter(s => s.inactive);
+  const lessons = [...S.lessons.values()].filter(l => l.classId === id).sort((a, b) => b.date.localeCompare(a.date) || b.period - a.period);
+  const tabs = [['students', `Schüler:innen (${studs.length})`], ['lessons', `Stundenverlauf (${lessons.length})`], ['grades', 'Noten']];
+  let body = '';
+  if (tab === 'students') {
+    const row = s => {
+      const st = statsOf(studentEntries(s.id));
+      return `<tr class="click ${s.inactive ? 'inactive' : ''}" data-action="go" data-href="#/student/${s.id}"><td><a href="#/student/${s.id}">${esc(listName(s))}</a></td>
+        <td class="num">${st.absent}</td><td class="num ${st.unexcused ? 't-bad' : ''}">${st.unexcused}</td><td class="num">${st.late}</td><td class="num">${st.forgot}</td>
+        <td class="num"><span class="t-good">+${st.pos}</span> / <span class="t-bad">−${st.neg}</span></td><td class="num">${st.grades.length}</td>
+        <td class="num"><span class="grade-pill tone-${gradeTone(c.scale, st.avg)}">${fmtAvg(st.avg)}</span></td></tr>`;
+    };
+    body = studs.length || inactive.length ? `<section class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th class="num">Fehlst.</th><th class="num">unent.</th><th class="num">Versp.</th><th class="num">Vergessen</th><th class="num">+ / −</th><th class="num">Noten</th><th class="num">Ø</th></tr></thead>
+      <tbody>${studs.map(row).join('')}${inactive.map(row).join('')}</tbody></table></div></section>`
+      : `<div class="card empty"><h2>Noch keine Schüler:innen</h2><p>Du kannst eine ganze Namensliste auf einmal einfügen.</p><button class="btn primary" data-action="addStudents" data-id="${id}">Schüler:innen hinzufügen</button></div>`;
+  } else if (tab === 'lessons') {
+    body = lessons.length ? `<section class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Datum</th><th class="num">Std.</th><th>Thema</th><th>Hausaufgaben</th><th class="num">Fehlend</th></tr></thead><tbody>
+      ${lessons.map(l => { const ab = lessonEntries(l.id).filter(e => e.type === 'attendance' && e.status === 'absent').length; return `<tr class="click" data-action="go" data-href="${lessonHref(id, l.date, l.period)}"><td>${fmtDate(l.date)}</td><td class="num">${l.period}.</td><td>${l.cancelled ? '<span class="badge">Ausfall</span> ' : ''}${esc(l.topic || '')}</td><td>${esc(l.homework || '')}</td><td class="num">${ab || ''}</td></tr>`; }).join('')}
+      </tbody></table></div></section>` : `<div class="card empty"><p>Noch keine Stunden erfasst.</p><a class="btn primary" href="${recordHref(id)}">Stunde erfassen</a></div>`;
+  } else {
+    const types = [...new Set([...S.settings.gradeTypes.map(g => g.name), ...studs.flatMap(s => studentEntries(s.id).filter(e => e.type === 'grade').map(e => e.gradeType || ''))])]
+      .filter(t => studs.some(s => studentEntries(s.id).some(e => e.type === 'grade' && (e.gradeType || '') === t)));
+    body = `<section class="card"><div class="card-head"><h2>Notenübersicht</h2><button class="btn primary sm" data-action="gradeSeries" data-id="${id}">+ Notenreihe eintragen</button></div>
+      ${types.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Name</th>${types.map(t => `<th>${esc(t || 'Ohne Art')}</th>`).join('')}<th class="num">Gesamt Ø</th></tr></thead><tbody>
+      ${studs.map(s => {
+        const gs = studentEntries(s.id).filter(e => e.type === 'grade').sort((a, b) => a.date.localeCompare(b.date));
+        const avg = weightedAvg(gs);
+        return `<tr><td><a href="#/student/${s.id}">${esc(listName(s))}</a></td>${types.map(t => { const g = gs.filter(e => (e.gradeType || '') === t); const a = weightedAvg(g); return `<td><div class="gvals">${g.map(e => `<span class="grade-pill tone-${gradeTone(c.scale, e.num)}" title="${esc(fmtDate(e.date) + (e.text ? ' · ' + e.text : ''))}" data-action="editEntry" data-id="${e.id}" style="cursor:pointer">${esc(e.value)}</span>`).join('')}${g.length > 1 ? `<small class="muted">Ø ${fmtAvg(a)}</small>` : ''}</div></td>`; }).join('')}
+          <td class="num"><span class="grade-pill tone-${gradeTone(c.scale, avg)}">${fmtAvg(avg)}</span></td></tr>`;
+      }).join('')}</tbody></table></div><p class="muted" style="margin-top:10px"><small>Gesamtschnitt gewichtet nach der Gewichtung der einzelnen Noten.</small></p>`
+      : '<p class="muted">Noch keine Noten. Einzelnoten vergibst du direkt in der Stunde, Klassenarbeiten/Tests als Notenreihe.</p>'}</section>`;
+  }
+  return pageHead(`${dot(c)} ${esc(c.name)}${c.archived ? ' <span class="badge">archiviert</span>' : ''}`, esc([c.subject, c.schoolYear, scaleOf(c).name].filter(Boolean).join(' · ')),
+    `<a class="btn primary" href="${recordHref(id)}">Stunde erfassen</a><button class="btn" data-action="addStudents" data-id="${id}">+ Schüler:innen</button><button class="btn" data-action="editClass" data-id="${id}">Bearbeiten</button>`,
+    '<a class="back" href="#/classes">‹ Klassen</a>') +
+    `<nav class="tabs">${tabs.map(([k, l]) => `<a href="#/class/${id}?tab=${k}" class="${k === tab ? 'active' : ''}">${l}</a>`).join('')}</nav>${body}`;
+}
+function openClassForm(c) {
+  const isNew = !c;
+  c = c || { name: '', subject: '', schoolYear: currentSchoolYear(), color: COLORS[S.classes.size % COLORS.length], scale: 'de_tendenz', archived: false };
+  openModal(`<form class="modal-body"><h2>${isNew ? 'Neue Klasse' : 'Klasse bearbeiten'}</h2>
+    <div class="form-grid">
+      <label>Name<input name="name" required value="${esc(c.name)}" placeholder="z. B. 7b" autofocus></label>
+      <label>Fach<input name="subject" value="${esc(c.subject)}" placeholder="z. B. Deutsch"></label>
+      <label>Schuljahr<input name="schoolYear" value="${esc(c.schoolYear)}"></label>
+      <label>Bewertungssystem<select name="scale">${Object.entries(SCALES).map(([k, s]) => opt(k, s.name, k === c.scale)).join('')}</select></label>
+    </div>
+    <fieldset class="swatches"><legend>Farbe</legend>${COLORS.map(col => `<label><input type="radio" name="color" value="${col}" ${col === c.color ? 'checked' : ''} aria-label="Farbe ${col}"><span style="--c:${col}"></span></label>`).join('')}</fieldset>
+    ${isNew ? '' : `<label class="check"><input type="checkbox" name="archived" ${c.archived ? 'checked' : ''}> Archiviert (aus Übersicht und Erfassung ausgeblendet)</label>`}
+    <div class="modal-actions">${isNew ? '' : `<button type="button" class="btn danger" data-action="deleteClass" data-id="${c.id}">Löschen</button>`}<span class="spacer"></span>
+      <button type="button" class="btn" data-action="closeModal">Abbrechen</button><button class="btn primary">Speichern</button></div></form>`, {
+    onSubmit: fd => {
+      const obj = { ...c, id: c.id || uid(), name: fd.get('name').trim(), subject: fd.get('subject').trim(), schoolYear: fd.get('schoolYear').trim(), scale: fd.get('scale'), color: fd.get('color') || c.color, archived: fd.has('archived'), createdAt: c.createdAt || Date.now() };
+      save('classes', obj);
+      toast(isNew ? 'Klasse angelegt' : 'Klasse gespeichert');
+      if (isNew) location.hash = `#/class/${obj.id}`; else render();
+    },
+  });
+}
+async function deleteClass(id) {
+  const c = S.classes.get(id);
+  const n = studentsOf(id, true).length;
+  if (!await confirmDialog(`Die Klasse <b>${esc(c.name)}</b> mit ${n} Schüler:innen und <b>allen Einträgen</b> wird endgültig gelöscht. Tipp: Archivieren behält die Daten.`, { ok: 'Endgültig löschen', danger: true })) return;
+  const sids = new Set(studentsOf(id, true).map(s => s.id));
+  await removeMany('entries', allEntries().filter(e => sids.has(e.studentId) || e.classId === id).map(e => e.id));
+  await removeMany('lessons', [...S.lessons.values()].filter(l => l.classId === id).map(l => l.id));
+  await removeMany('timetable', classSlots(id).map(t => t.id));
+  await removeMany('students', [...sids]);
+  remove('classes', id);
+  toast('Klasse gelöscht');
+  location.hash = '#/classes';
+}
+function parseNames(text) {
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    if (l.includes(',') || l.includes(';') || l.includes('\t')) { const [ln, fn] = l.split(/[,;\t]/).map(x => x.trim()); return { firstName: fn || '', lastName: ln || '' }; }
+    const parts = l.split(/\s+/);
+    if (parts.length === 1) return { firstName: parts[0], lastName: '' };
+    const lastName = parts.pop();
+    return { firstName: parts.join(' '), lastName };
+  });
+}
+function openAddStudents(cid) {
+  const c = S.classes.get(cid);
+  openModal(`<form class="modal-body"><h2>Schüler:innen zu ${esc(c.name)} hinzufügen</h2>
+    <label>Ein Name pro Zeile – „Vorname Nachname“ oder „Nachname, Vorname“<textarea name="names" rows="10" required autofocus placeholder="Lena Müller&#10;Schmidt, Paul&#10;…"></textarea></label>
+    <div class="modal-actions"><span class="spacer"></span><button type="button" class="btn" data-action="closeModal">Abbrechen</button><button class="btn primary">Hinzufügen</button></div></form>`, {
+    onSubmit: fd => {
+      const list = parseNames(fd.get('names')).map(n => ({ id: uid(), classId: cid, ...n, birthday: '', note: '', inactive: false, createdAt: Date.now() }));
+      if (!list.length) return false;
+      saveMany('students', list);
+      toast(`${list.length} ${list.length === 1 ? 'Person' : 'Personen'} hinzugefügt`);
+      render();
+    },
+  });
+}
+function openStudentForm(s) {
+  openModal(`<form class="modal-body"><h2>Schüler:in bearbeiten</h2>
+    <div class="form-grid">
+      <label>Vorname<input name="firstName" required value="${esc(s.firstName)}"></label>
+      <label>Nachname<input name="lastName" value="${esc(s.lastName)}"></label>
+      <label>Klasse<select name="classId">${classes(true).map(c => opt(c.id, c.name, c.id === s.classId)).join('')}</select></label>
+      <label>Geburtstag<input type="date" name="birthday" value="${esc(s.birthday || '')}"></label>
+    </div>
+    <label>Allgemeine Notiz<textarea name="note" rows="3" placeholder="z. B. Nachteilsausgleich, Kontakt Eltern …">${esc(s.note || '')}</textarea></label>
+    <label class="check"><input type="checkbox" name="inactive" ${s.inactive ? 'checked' : ''}> Ausgeschieden (wird in der Erfassung nicht mehr angezeigt)</label>
+    <div class="modal-actions"><button type="button" class="btn danger" data-action="deleteStudent" data-id="${s.id}">Löschen</button><span class="spacer"></span>
+      <button type="button" class="btn" data-action="closeModal">Abbrechen</button><button class="btn primary">Speichern</button></div></form>`, {
+    onSubmit: fd => {
+      save('students', { ...s, firstName: fd.get('firstName').trim(), lastName: fd.get('lastName').trim(), classId: fd.get('classId'), birthday: fd.get('birthday'), note: fd.get('note').trim(), inactive: fd.has('inactive') });
+      toast('Gespeichert'); render();
+    },
+  });
+}
+async function deleteStudent(id) {
+  const s = S.students.get(id);
+  if (!await confirmDialog(`<b>${esc(fullName(s))}</b> und alle zugehörigen Einträge werden endgültig gelöscht. Alternativ kannst du die Person als „ausgeschieden“ markieren.`, { ok: 'Endgültig löschen', danger: true })) return;
+  await removeMany('entries', studentEntries(id).map(e => e.id));
+  remove('students', id);
+  toast('Gelöscht');
+  location.hash = `#/class/${s.classId}`;
+}
+function openGradeSeries(cid) {
+  const c = S.classes.get(cid), sc = scaleOf(c), studs = studentsOf(cid);
+  const gt = S.settings.gradeTypes.find(g => g.name === 'Schriftlich') || S.settings.gradeTypes[0] || { name: 'Schriftlich', weight: 1 };
+  openModal(`<form class="modal-body">${NO_ENTER}<h2>Notenreihe – ${esc(c.name)}</h2>
+    <div class="form-grid">
+      <label>Bezeichnung<input name="text" placeholder="z. B. 2. Klassenarbeit"></label>
+      <label>Datum<input type="date" name="date" value="${todayISO()}" required></label>
+      <label>Notenart<select name="gradeType" id="series-type">${S.settings.gradeTypes.map(g => `<option value="${esc(g.name)}" data-weight="${g.weight}" ${g.name === gt.name ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
+      <label>Gewichtung<input type="number" name="weight" step="0.25" min="0" value="${gt.weight}"></label>
+    </div>
+    <div class="series-list">${studs.map(s => `<div class="row"><span>${esc(listName(s))}</span><select name="g-${s.id}" aria-label="Note ${esc(fullName(s))}">${opt('', '–', true)}${sc.values.map(([l]) => opt(l, l)).join('')}</select></div>`).join('')}</div>
+    <div class="modal-actions"><span class="spacer"></span><button type="button" class="btn" data-action="closeModal">Abbrechen</button><button class="btn primary" type="submit" name="go" value="1">Speichern</button></div></form>`, {
+    onOpen: d => { const sel = d.querySelector('#series-type'); sel.onchange = () => { d.querySelector('[name=weight]').value = sel.selectedOptions[0].dataset.weight; }; },
+    onSubmit: (fd, form, sub) => {
+      if (sub?.name !== 'go') return false;
+      const w = parseFloat(fd.get('weight')), date = fd.get('date'), now = Date.now();
+      const list = studs.filter(s => fd.get('g-' + s.id)).map((s, i) => ({ id: uid(), type: 'grade', studentId: s.id, classId: cid, lessonId: null, date, period: null, createdAt: now + i, value: fd.get('g-' + s.id), num: scaleNum(c, fd.get('g-' + s.id)), gradeType: fd.get('gradeType'), weight: isNaN(w) ? 1 : w, text: fd.get('text').trim() }));
+      if (!list.length) { toast('Keine Noten ausgewählt'); return false; }
+      saveMany('entries', list);
+      toast(`${list.length} Noten gespeichert`); render();
+    },
+  });
+}
+
+/* ---------- Student detail ---------- */
+function viewStudent(id, q) {
+  const s = S.students.get(id);
+  if (!s) return notFound();
+  const c = S.classes.get(s.classId);
+  const ui = UI.stu[id] ||= { filter: 'all', month: todayISO().slice(0, 7), day: null };
+  if (q.get('filter')) { ui.filter = q.get('filter'); ui.day = null; }
+  const es = studentEntries(id).slice().sort((a, b) => b.date.localeCompare(a.date) || (b.period || 0) - (a.period || 0) || b.createdAt - a.createdAt);
+  const st = statsOf(es);
+  const tiles = [
+    [st.absent, 'Fehlstunden', `${st.absentDays.size} Tage · ${st.unexcused} unentsch.`, st.unexcused ? 't-bad' : ''],
+    [st.late, 'Verspätungen', st.lateMin ? `${st.lateMin} Min. gesamt` : '', ''],
+    [st.forgot, 'Vergessen', Object.entries(st.forgotBy).map(([k, v]) => `${v}× ${k}`).join(', '), ''],
+    [`<span class="t-good">+${st.pos}</span> <span class="t-bad">−${st.neg}</span>`, 'Bemerkungen', '', ''],
+    [fmtAvg(st.avg), 'Notenschnitt', `${st.grades.length} Noten`, 't-' + gradeTone(c?.scale, st.avg)],
+  ];
+  const filters = [['all', 'Alle'], ['attendance', 'Fehlzeiten'], ['pending', 'Unentschuldigt'], ['forgot', 'Vergessen'], ['grade', 'Noten'], ['remark', 'Bemerkungen'], ['note', 'Notizen']];
+  let list = es;
+  if (ui.day) list = es.filter(e => e.date === ui.day);
+  else if (ui.filter === 'pending') list = es.filter(e => e.type === 'attendance' && e.status === 'absent' && !e.excused);
+  else if (ui.filter !== 'all') list = es.filter(e => e.type === ui.filter);
+  const byDate = groupBy(es, e => e.date);
+  const cell = iso => { const kinds = new Set((byDate.get(iso) || []).map(e => e.type === 'attendance' ? e.status : e.type === 'remark' ? (e.positive ? 'pos' : 'neg') : e.type)); return `<span class="dots">${[...kinds].map(k => `<i class="dot k-${k}"></i>`).join('')}</span>`; };
+  const gByType = groupBy(st.grades, g => g.gradeType || 'Ohne Art');
+  const maxForgot = Math.max(1, ...Object.values(st.forgotBy));
+
+  return pageHead(esc(fullName(s)) + (s.inactive ? ' <span class="badge">ausgeschieden</span>' : ''),
+    `${c ? `<a href="#/class/${c.id}">${esc(c.name)}</a>` : ''}${s.birthday ? ` · geb. ${fmtShort(s.birthday)}${s.birthday.slice(0, 4)}` : ''}`,
+    `<button class="btn primary" data-action="newEntry" data-sid="${id}">+ Eintrag</button><button class="btn" data-action="editStudent" data-id="${id}">Bearbeiten</button><button class="btn" data-action="print">Drucken</button>`,
+    c ? `<a class="back" href="#/class/${c.id}">‹ ${esc(c.name)}</a>` : '') +
+    (s.note ? `<div class="banner"><span class="grow">${esc(s.note)}</span></div>` : '') +
+    (st.unexcused ? `<div class="banner bad no-print"><span class="grow"><b>${st.unexcused} unentschuldigte ${st.unexcused === 1 ? 'Fehlstunde' : 'Fehlstunden'}.</b> Liegt eine Entschuldigung vor?</span><button class="btn sm" data-action="excuseAll" data-sid="${id}">Alle als entschuldigt markieren</button></div>` : '') +
+    `<div class="tiles">${tiles.map(([v, l, sub, cls]) => `<div class="tile"><div class="v ${cls}">${v}</div><div class="l">${l}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>`).join('')}</div>
+    <div class="grid-2">
+      <div class="stack">
+        <section class="card"><h2>Noten</h2>${st.grades.length ? `<div class="kv">${[...gByType].map(([t, gs]) => `<div><b>${esc(t)}</b><div class="gvals" style="margin-top:4px">${gs.slice().reverse().map(g => `<span class="grade-pill tone-${gradeTone(c?.scale, g.num)}" title="${esc(fmtDate(g.date) + (g.text ? ' · ' + g.text : ''))}">${esc(g.value)}</span>`).join('')}</div></div><span class="grade-pill tone-${gradeTone(c?.scale, weightedAvg(gs))}">Ø ${fmtAvg(weightedAvg(gs))}</span>`).join('')}
+          <div style="border-top:1px solid var(--border);padding-top:8px"><b>Gesamt (gewichtet)</b></div><span class="grade-pill tone-${gradeTone(c?.scale, st.avg)}" style="border-top:0">Ø ${fmtAvg(st.avg)}</span></div>` : '<p class="muted">Noch keine Noten.</p>'}</section>
+        ${st.forgot ? `<section class="card"><h2>Vergessen</h2><div class="stack" style="gap:10px">${Object.entries(st.forgotBy).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><b>${v}×</b></div><div class="bar"><i style="width:${v / maxForgot * 100}%"></i></div></div>`).join('')}</div></section>` : ''}
+        <section class="card no-print">${monthNav(ui.month, 'stuMonth', `data-sid="${id}"`)}${calGrid(ui.month, cell, 'stuDay', ui.day, `data-sid="${id}"`, 'mini')}
+          <div class="legend"><span><i class="dot k-absent"></i>Gefehlt</span><span><i class="dot k-late"></i>Verspätet</span><span><i class="dot k-forgot"></i>Vergessen</span><span><i class="dot k-grade"></i>Note</span><span><i class="dot k-pos"></i>Positiv</span><span><i class="dot k-neg"></i>Negativ</span><span><i class="dot k-note"></i>Notiz</span></div></section>
+      </div>
+      <section class="card"><div class="card-head"><h2>Verlauf</h2>${ui.day ? `<button class="btn sm" data-action="stuDay" data-sid="${id}" data-day="">${fmtDate(ui.day)} ✕</button>` : ''}</div>
+        ${ui.day ? '' : `<div class="filters">${filters.map(([k, l]) => `<button class="chip-toggle ${ui.filter === k ? 'on info' : ''}" data-action="stuFilter" data-sid="${id}" data-filter="${k}">${l}</button>`).join('')}</div>`}
+        ${list.length ? [...groupBy(list, e => e.date)].map(([d, items]) => `<div class="tl-day"><h4>${fmtDate(d)}</h4>${items.map(e => entryItem(e)).join('')}</div>`).join('') : '<p class="muted">Keine Einträge.</p>'}
+      </section>
+    </div>`;
+}
+
+/* ---------- Calendar ---------- */
+function viewCalendar() {
+  const ui = UI.cal;
+  ui.month ||= todayISO().slice(0, 7);
+  const cid = ui.classId && S.classes.get(ui.classId) ? ui.classId : '';
+  const lessonsByDate = groupBy([...S.lessons.values()].filter(l => (!cid || l.classId === cid) && activeClass(l.classId)), l => l.date);
+  const entriesByDate = groupBy(allEntries().filter(e => (!cid || e.classId === cid) && activeClass(e.classId)), e => e.date);
+  const dayItems = iso => {
+    const rec = lessonsByDate.get(iso) || [];
+    const planned = slotsFor(weekdayOf(iso)).filter(s => (!cid || s.classId === cid) && !rec.some(l => l.classId === s.classId && l.period === s.period) && iso >= toISO(new Date(s.createdAt || 0)));
+    return [...rec.map(l => ({ c: S.classes.get(l.classId), p: l.period, kind: l.cancelled ? 'cancel' : 'rec', l })), ...planned.map(s => ({ c: S.classes.get(s.classId), p: s.period, kind: 'plan' }))].sort((a, b) => a.p - b.p);
+  };
+  const cell = iso => {
+    const items = dayItems(iso), es = entriesByDate.get(iso) || [];
+    const ab = es.filter(e => e.type === 'attendance' && e.status === 'absent').length, gr = es.filter(e => e.type === 'grade').length;
+    return `${items.slice(0, 4).map(x => `<span class="lchip ${x.kind}" style="--c:${esc(x.c.color)}">${x.p}. ${esc(x.c.name)}</span>`).join('')}${items.length > 4 ? `<span class="more">+${items.length - 4} weitere</span>` : ''}
+      <span class="counts">${ab ? `<span class="cnt absent">${ab} F</span>` : ''}${gr ? `<span class="cnt grade">${gr} N</span>` : ''}</span>`;
+  };
+  let detail = '';
+  if (ui.day) {
+    const items = dayItems(ui.day), es = entriesByDate.get(ui.day) || [];
+    const loose = es.filter(e => !e.lessonId);
+    const names = arr => arr.map(e => esc(fullName(S.students.get(e.studentId) || { firstName: '?' }))).join(', ');
+    detail = `<section class="card" style="margin-top:16px"><h2>${fmtDateLong(ui.day)}</h2>
+      ${items.length ? `<ul class="list">${items.map(x => {
+        const le = x.l ? lessonEntries(x.l.id) : [];
+        const ab = le.filter(e => e.type === 'attendance' && e.status === 'absent'), la = le.filter(e => e.type === 'attendance' && e.status === 'late'), fo = le.filter(e => e.type === 'forgot'), gr = le.filter(e => e.type === 'grade');
+        const lines = [ab.length && `<span class="t-bad">Fehlend:</span> ${names(ab)}`, la.length && `Verspätet: ${names(la)}`, fo.length && `Vergessen: ${names(fo)}`, gr.length && `Noten: ${gr.map(e => `${esc(S.students.get(e.studentId)?.firstName || '?')} ${esc(e.value)}`).join(', ')}`].filter(Boolean);
+        return `<li><a class="list-link" href="${lessonHref(x.c.id, ui.day, x.p)}"><span class="period">${x.p}.</span><span class="grow"><b>${dot(x.c)} ${esc(x.c.name)} ${x.l?.topic ? `<span class="muted" style="font-weight:400">· ${esc(x.l.topic)}</span>` : ''}</b>${lines.map(t => `<small>${t}</small>`).join('')}</span>${x.kind === 'plan' ? '<span class="badge warn">nicht erfasst</span>' : x.kind === 'cancel' ? '<span class="badge">Ausfall</span>' : '<span class="badge ok">erfasst</span>'}</a></li>`;
+      }).join('')}</ul>` : '<p class="muted">Keine Stunden an diesem Tag.</p>'}
+      ${loose.length ? `<h3 style="margin-top:12px">Weitere Einträge</h3>${loose.map(e => entryItem(e, true)).join('')}` : ''}
+      <div class="btn-row" style="margin-top:12px"><a class="btn sm" href="#/record">Andere Stunde erfassen</a></div></section>`;
+  }
+  return pageHead('Kalender', '', `<select data-change="calClass" aria-label="Klasse filtern">${opt('', 'Alle Klassen', !cid)}${classes().map(c => opt(c.id, c.name, c.id === cid)).join('')}</select>`) +
+    `<section class="card">${monthNav(ui.month, 'calMonth')}${calGrid(ui.month, cell, 'calDay', ui.day)}
+      <div class="legend"><span><span class="lchip" style="--c:var(--primary)">erfasst</span></span><span><span class="lchip plan" style="--c:var(--primary)">geplant</span></span><span><span class="cnt absent">F</span> Fehlstunden</span><span><span class="cnt grade">N</span> Noten</span></div></section>${detail}`;
+}
+
+/* ---------- Timetable ---------- */
+function viewTimetable() {
+  const wds = weekdaysShown(), today = weekdayOf(todayISO());
+  const cls = classes();
+  return pageHead('Stundenplan', 'Tippe auf ein Feld, um eine Klasse einzutragen.', `<a class="btn" href="#/settings">Stundenzeiten</a>`) +
+    (cls.length ? '' : `<div class="banner warn"><span class="grow">Lege zuerst eine Klasse an.</span><button class="btn sm" data-action="newClass">Klasse anlegen</button></div>`) +
+    `<section class="card"><div class="table-wrap"><table class="tt"><thead><tr><th class="p"></th>${wds.map(w => `<th class="${w === today ? 'today' : ''}">${WD_LONG[w]}</th>`).join('')}</tr></thead><tbody>
+    ${S.settings.periods.map((p, i) => `<tr><th class="p">${i + 1}. Std.<small class="muted">${p.start}–${p.end}</small></th>${wds.map(w => {
+      const slot = S.timetable.get(`${w}-${i + 1}`), c = slot && S.classes.get(slot.classId);
+      return `<td>${c ? `<button class="slot filled" style="--c:${esc(c.color)}" data-action="editSlot" data-wd="${w}" data-p="${i + 1}"><b>${esc(c.name)}</b><small>${esc(c.subject || '')}${slot.room ? ` · ${esc(slot.room)}` : ''}</small></button>`
+        : `<button class="slot" data-action="editSlot" data-wd="${w}" data-p="${i + 1}" aria-label="${WD_LONG[w]} ${i + 1}. Stunde">+</button>`}</td>`;
+    }).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+}
+function openSlotEditor(wd, p) {
+  const id = `${wd}-${p}`, slot = S.timetable.get(id);
+  openModal(`<form class="modal-body"><h2>${WD_LONG[wd]}, ${p}. Stunde</h2><p class="muted">${periodTime(p)}</p>
+    <div class="form-grid"><label>Klasse<select name="classId">${opt('', '– frei –', !slot)}${classes().map(c => opt(c.id, c.name + (c.subject ? ' · ' + c.subject : ''), c.id === slot?.classId)).join('')}</select></label>
+    <label>Raum (optional)<input name="room" value="${esc(slot?.room || '')}"></label></div>
+    <div class="modal-actions"><span class="spacer"></span><button type="button" class="btn" data-action="closeModal">Abbrechen</button><button class="btn primary">Speichern</button></div></form>`, {
+    onSubmit: fd => {
+      const cid = fd.get('classId');
+      if (!cid) { if (slot) remove('timetable', id); }
+      else save('timetable', { id, weekday: wd, period: p, classId: cid, room: fd.get('room').trim(), createdAt: slot?.classId === cid ? slot.createdAt : Date.now() });
+      render();
+    },
+  });
+}
+
+/* ---------- Settings ---------- */
+let installPrompt = null;
+function viewSettings() {
+  const st = S.settings, th = st.thresholds;
+  const theme = localStorage.getItem('kb-theme') || 'auto';
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  return pageHead('Einstellungen') + `<div class="grid-2">
+  <div class="stack">
+    <section class="card"><h2>Datensicherung</h2>
+      <p class="muted">Alle Daten liegen nur in diesem Browser auf diesem Gerät. Sichere regelmäßig, z. B. in deine Cloud oder auf einen USB-Stick.</p>
+      <p>Letzte Sicherung: <b>${st.lastBackup ? fmtDate(st.lastBackup.slice(0, 10)) : 'noch nie'}</b></p>
+      <div class="btn-row"><button class="btn primary" data-action="exportJSON">Sicherung exportieren (JSON)</button><button class="btn" data-action="importJSON">Sicherung importieren</button><button class="btn" data-action="exportCSV">Einträge als CSV</button></div>
+      <input type="file" id="import-file" accept=".json,application/json" hidden data-change="importFile">
+      <p class="muted" style="margin-top:12px"><small id="storage-info">Speicher wird ermittelt …</small></p></section>
+    <section class="card"><h2>App</h2>
+      ${standalone ? '<p>✓ Läuft als installierte App.</p>' : installPrompt ? `<p>Installiere das Klassenbuch als App – es funktioniert dann auch offline.</p><button class="btn primary" data-action="install">App installieren</button>`
+        : isIOS ? '<p>Zum Installieren auf dem iPad: In Safari auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b> tippen.</p>' : '<p class="muted">Zum Installieren das Installations-Symbol in der Adressleiste des Browsers verwenden (Chrome/Edge).</p>'}
+      <label style="margin-top:12px">Darstellung<select data-change="theme">${opt('auto', 'Automatisch (System)', theme === 'auto')}${opt('light', 'Hell', theme === 'light')}${opt('dark', 'Dunkel', theme === 'dark')}</select></label></section>
+    <section class="card"><h2>Stundenzeiten</h2>
+      <div class="table-wrap"><table class="data periods-table"><thead><tr><th>Stunde</th><th>Beginn</th><th>Ende</th></tr></thead><tbody>
+      ${st.periods.map((p, i) => `<tr><td>${i + 1}.</td><td><input type="time" value="${p.start}" data-change="periodTime" data-i="${i}" data-k="start" aria-label="Beginn ${i + 1}. Stunde"></td><td><input type="time" value="${p.end}" data-change="periodTime" data-i="${i}" data-k="end" aria-label="Ende ${i + 1}. Stunde"></td></tr>`).join('')}</tbody></table></div>
+      <div class="btn-row" style="margin-top:10px"><button class="btn sm" data-action="addPeriod">+ Stunde</button><button class="btn sm" data-action="removePeriod" ${st.periods.length <= 1 ? 'disabled' : ''}>− Letzte entfernen</button></div>
+      <label class="check"><input type="checkbox" data-change="saturday" ${st.saturday ? 'checked' : ''}> Samstag im Stundenplan anzeigen</label></section>
+  </div>
+  <div class="stack">
+    <section class="card"><h2>Kategorien</h2>
+      <label>„Vergessen“-Kategorien (eine pro Zeile)<textarea rows="4" data-change="forgotCategories">${esc(st.forgotCategories.join('\n'))}</textarea></label>
+      <label style="margin-top:12px">Notenarten mit Gewichtung („Name; Gewicht“ pro Zeile)<textarea rows="4" data-change="gradeTypes">${esc(st.gradeTypes.map(g => `${g.name}; ${String(g.weight).replace('.', ',')}`).join('\n'))}</textarea></label>
+      <label style="margin-top:12px">Vorlagen positive Bemerkungen<textarea rows="3" data-change="remarkPos">${esc(st.remarkPos.join('\n'))}</textarea></label>
+      <label style="margin-top:12px">Vorlagen negative Bemerkungen<textarea rows="3" data-change="remarkNeg">${esc(st.remarkNeg.join('\n'))}</textarea></label>
+      <p class="muted" style="margin-top:8px"><small>Änderungen werden automatisch gespeichert.</small></p></section>
+    <section class="card"><h2>Hinweise auf dem Dashboard</h2><div class="form-grid">
+      <label>Hinweis ab … mal vergessen<input type="number" min="1" value="${th.forgot}" data-change="threshold" data-key="forgot"></label>
+      <label>… innerhalb von Tagen<input type="number" min="1" value="${th.forgotDays}" data-change="threshold" data-key="forgotDays"></label>
+      <label>Hinweis ab … unentsch. Fehlstunden<input type="number" min="1" value="${th.unexcused}" data-change="threshold" data-key="unexcused"></label>
+      <label>„Ohne Note“ nach … Tagen<input type="number" min="1" value="${th.noGradeDays}" data-change="threshold" data-key="noGradeDays"></label></div></section>
+    <section class="card"><h2>Ausprobieren &amp; Zurücksetzen</h2>
+      <div class="btn-row"><button class="btn" data-action="seedDemo">Beispieldaten hinzufügen</button><button class="btn danger" data-action="wipeAll">Alle Daten löschen</button></div></section>
+  </div></div>`;
+}
+async function fillStorageInfo() {
+  const el = $('#storage-info');
+  if (!el) return;
+  const parts = [];
+  try {
+    if (navigator.storage?.estimate) { const e = await navigator.storage.estimate(); parts.push(`Belegt: ${(e.usage / 1024 / 1024).toFixed(1).replace('.', ',')} MB`); }
+    if (navigator.storage?.persisted) parts.push(await navigator.storage.persisted() ? '✓ Dauerhafter Speicher aktiv' : 'Speicher nicht dauerhaft geschützt (Browser kann bei Platzmangel löschen)');
+  } catch { /* ignore */ }
+  parts.push(`${S.classes.size} Klassen · ${S.students.size} Schüler:innen · ${S.entries.size} Einträge · ${S.lessons.size} Stunden`);
+  el.textContent = parts.join(' · ');
+}
+function exportJSON() {
+  const data = { app: 'klassenbuch', version: 1, exportedAt: new Date().toISOString(), data: {} };
+  for (const s of STORES.filter(s => s !== 'kv')) data.data[s] = [...S[s].values()];
+  S.settings.lastBackup = new Date().toISOString();
+  data.data.settings = S.settings;
+  saveSettings();
+  download(`klassenbuch-sicherung-${todayISO()}.json`, JSON.stringify(data), 'application/json');
+  toast('Sicherung erstellt');
+  render();
+}
+async function importJSON(file) {
+  let json;
+  try { json = JSON.parse(await file.text()); } catch { toast('Datei ist kein gültiges JSON', { type: 'error' }); return; }
+  if (json?.app !== 'klassenbuch' || !json.data) { toast('Keine Klassenbuch-Sicherung', { type: 'error' }); return; }
+  const d = json.data;
+  if (!await confirmDialog(`Sicherung vom <b>${esc(fmtDate((json.exportedAt || '').slice(0, 10) || todayISO()))}</b> mit ${d.classes?.length || 0} Klassen, ${d.students?.length || 0} Schüler:innen und ${d.entries?.length || 0} Einträgen importieren? <b>Alle aktuellen Daten werden ersetzt.</b>`, { ok: 'Ersetzen & importieren', danger: true })) return;
+  for (const s of STORES) await idb(s, 'readwrite', os => os.clear());
+  for (const s of STORES.filter(s => s !== 'kv')) if (Array.isArray(d[s])) await idb(s, 'readwrite', os => { d[s].forEach(o => o?.id && os.put(o)); });
+  if (d.settings) await idb('kv', 'readwrite', os => os.put({ key: 'settings', value: d.settings }));
+  await loadAll();
+  toast('Import abgeschlossen');
+  location.hash = '#/';
+  render();
+}
+function exportCSV() {
+  const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const rows = [['Datum', 'Stunde', 'Klasse', 'Nachname', 'Vorname', 'Art', 'Wert', 'Details', 'Gewichtung', 'Entschuldigt', 'Text', 'Thema der Stunde']];
+  allEntries().sort((a, b) => a.date.localeCompare(b.date) || (a.period || 0) - (b.period || 0)).forEach(e => {
+    const s = S.students.get(e.studentId) || {}, c = S.classes.get(e.classId) || {}, l = e.lessonId ? S.lessons.get(e.lessonId) : null;
+    const [val, det] = e.type === 'attendance' ? [e.status === 'absent' ? 'gefehlt' : 'verspätet', e.minutes ? `${e.minutes} Min.` : '']
+      : e.type === 'forgot' ? ['vergessen', e.category] : e.type === 'grade' ? [e.value, e.gradeType] : e.type === 'remark' ? [e.positive ? 'positiv' : 'negativ', ''] : ['', ''];
+    rows.push([fmtShort(e.date) + e.date.slice(0, 4), e.period || '', c.name, s.lastName, s.firstName, ENTRY_TYPES[e.type], val, det, e.type === 'grade' ? String(e.weight ?? 1).replace('.', ',') : '', e.type === 'attendance' && e.status === 'absent' ? (e.excused ? 'ja' : 'nein') : '', e.text, l?.topic || '']);
+  });
+  download(`klassenbuch-eintraege-${todayISO()}.csv`, '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+async function wipeAll() {
+  if (!await confirmDialog('<b>Alle Klassen, Schüler:innen, Einträge, Stunden und Einstellungen</b> werden auf diesem Gerät endgültig gelöscht. Erstelle vorher eine Sicherung!', { ok: 'Alles löschen', danger: true })) return;
+  for (const s of STORES) await idb(s, 'readwrite', os => os.clear());
+  await loadAll();
+  toast('Alle Daten gelöscht');
+  location.hash = '#/';
+  render();
+}
+
+/* ---------- Demo data ---------- */
+function seedDemo() {
+  let seed = 20261127;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const FN = ['Lena', 'Paul', 'Mia', 'Leon', 'Emma', 'Ben', 'Hannah', 'Jonas', 'Sophie', 'Elias', 'Lina', 'Noah', 'Emilia', 'Finn', 'Marie', 'Luis', 'Clara', 'Felix', 'Ida', 'Anton', 'Lea', 'Jakob', 'Frieda', 'Moritz', 'Greta', 'Theo', 'Mila', 'Oskar', 'Ella', 'Henry', 'Nele', 'Karl', 'Romy', 'Matteo', 'Juna', 'Levi', 'Alma', 'Milan', 'Mara', 'Samuel'];
+  const LN = ['Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Meyer', 'Wagner', 'Becker', 'Schulz', 'Hoffmann', 'Koch', 'Richter', 'Klein', 'Wolf', 'Schröder', 'Neumann', 'Schwarz', 'Braun', 'Zimmermann', 'Krüger', 'Hartmann', 'Lange', 'Werner', 'Krause', 'Lehmann', 'Köhler', 'Herrmann', 'König', 'Walter', 'Peters', 'Yılmaz', 'Nowak', 'Kaya', 'Rossi', 'Haas', 'Vogel', 'Frank', 'Berger', 'Busch', 'Kraus'];
+  const t = todayISO(), created = Date.now() - 70 * 86400000;
+  const usedSlots = new Set(S.timetable.keys());
+  const defs = [
+    { name: '7b', subject: 'Deutsch', scale: 'de_tendenz', color: COLORS[0], n: 24, by: 2013, slots: [[1, 1], [3, 3], [4, 5], [5, 2]],
+      topics: ['Kurzgeschichte: Merkmale', 'Wortarten wiederholen', 'Argumentieren üben', 'Ballade: Der Zauberlehrling', 'Kommasetzung', 'Zeitungsbericht schreiben', 'Lesetagebuch', 'Inhaltsangabe'],
+      hw: ['AB Kommasetzung', 'Buch S. 54 Nr. 1–4', 'Text lesen bis S. 30', 'Inhaltsangabe fertigstellen', '', ''], test: ['1. Klassenarbeit', 16] },
+    { name: 'Q1', subject: 'Mathematik LK', scale: 'de_punkte', color: COLORS[4], n: 16, by: 2009, slots: [[2, 3], [2, 4], [4, 1], [5, 5]],
+      topics: ['Ableitungsregeln', 'Kurvendiskussion', 'Extremwertaufgaben', 'Integralrechnung: Einführung', 'Stammfunktionen', 'Hauptsatz', 'Flächenberechnung', 'Übung Klausur'],
+      hw: ['S. 112 Nr. 4, 6', 'Aufgabenblatt 7', 'S. 120 Nr. 2a–d', '', ''], test: ['Klausur Analysis', 21] },
+  ];
+  const all = { classes: [], students: [], lessons: [], entries: [], timetable: [] };
+  let nameI = Math.floor(rnd() * 40);
+  for (const def of defs) {
+    const c = { id: uid(), name: def.name, subject: def.subject, schoolYear: currentSchoolYear(), color: def.color, scale: def.scale, archived: false, createdAt: created };
+    all.classes.push(c);
+    const sc = SCALES[def.scale];
+    const studs = Array.from({ length: def.n }, () => {
+      const fn = FN[nameI % FN.length], ln = LN[(nameI * 7 + 3) % LN.length]; nameI++;
+      const bd = new Date(def.by, Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 28));
+      if (rnd() < .1) { const b = new Date(); b.setDate(b.getDate() + Math.floor(rnd() * 6)); bd.setMonth(b.getMonth(), b.getDate()); }
+      return { id: uid(), classId: c.id, firstName: fn, lastName: ln, birthday: toISO(bd), note: '', inactive: false, createdAt: created, ability: rnd(), sloppy: rnd() };
+    });
+    studs[2].note = 'Nachteilsausgleich (LRS) – mehr Zeit bei schriftlichen Arbeiten.';
+    const sick = studs[4];
+    const gradeFor = s => {
+      const target = sc.lowerBetter ? 1.3 + s.ability * 3.4 + (rnd() - .5) * 1.4 : 3 + (1 - s.ability) * 11 + (rnd() - .5) * 4;
+      return sc.values.reduce((b, v) => Math.abs(v[1] - target) < Math.abs(b[1] - target) ? v : b);
+    };
+    for (const [wd, p] of def.slots) {
+      let id = `${wd}-${p}`;
+      if (usedSlots.has(id)) continue;
+      usedSlots.add(id);
+      all.timetable.push({ id, weekday: wd, period: p, classId: c.id, room: def.name === 'Q1' ? 'B 204' : 'A 112', createdAt: created });
+    }
+    const mySlots = all.timetable.filter(x => x.classId === c.id);
+    for (let i = 42; i >= 0; i--) {
+      const d = addDays(t, -i);
+      for (const sl of mySlots.filter(x => x.weekday === weekdayOf(d)).sort((a, b) => a.period - b.period)) {
+        if (i === 0) { const pi = periodInfo(sl.period); if (!pi || hm(pi.end) > nowMinutes()) continue; }
+        if (i <= 3 && rnd() < .5) continue; // a few lessons left open
+        const l = { id: uid(), classId: c.id, date: d, period: sl.period, topic: pick(def.topics), homework: pick(def.hw), cancelled: rnd() < .03, createdAt: parseISO(d).getTime() + sl.period * 3600000 };
+        all.lessons.push(l);
+        if (l.cancelled) { l.topic = ''; l.homework = ''; continue; }
+        let k = 0;
+        const add = (s, data) => all.entries.push({ id: uid(), studentId: s.id, classId: c.id, lessonId: l.id, date: d, period: l.period, createdAt: l.createdAt + (k++), text: '', ...data });
+        for (const s of studs) {
+          if (s === sick && i >= 9 && i <= 13) { add(s, { type: 'attendance', status: 'absent', excused: true, minutes: null }); continue; }
+          const r = rnd();
+          if (r < .035) { add(s, { type: 'attendance', status: 'absent', excused: i > 5 ? rnd() < .75 : rnd() < .25, minutes: null }); continue; }
+          if (r < .055) add(s, { type: 'attendance', status: 'late', excused: false, minutes: 3 + Math.floor(rnd() * 12) });
+          if (rnd() < .03 + s.sloppy * .09) add(s, { type: 'forgot', category: 'Hausaufgaben' });
+          if (rnd() < .015 + s.sloppy * .03) add(s, { type: 'forgot', category: 'Material' });
+          if (rnd() < .07) { const [v, n] = gradeFor(s); add(s, { type: 'grade', value: v, num: n, gradeType: 'Mündlich', weight: 1 }); }
+          if (rnd() < .025) add(s, { type: 'remark', positive: true, text: pick(S.settings.remarkPos) });
+          if (rnd() < .012 + s.sloppy * .02) add(s, { type: 'remark', positive: false, text: pick(S.settings.remarkNeg) });
+        }
+      }
+    }
+    const [testName, ago] = def.test, td = addDays(t, -ago);
+    studs.forEach((s, i) => { const [v, n] = gradeFor(s); all.entries.push({ id: uid(), type: 'grade', studentId: s.id, classId: c.id, lessonId: null, date: td, period: null, createdAt: parseISO(td).getTime() + i, value: v, num: n, gradeType: 'Schriftlich', weight: 2, text: testName }); });
+    studs.forEach(s => { delete s.ability; delete s.sloppy; });
+    all.students.push(...studs);
+  }
+  Promise.all(Object.entries(all).map(([k, v]) => saveMany(k, v))).then(() => {
+    toast('Beispieldaten geladen: 2 Klassen mit Stundenplan und 6 Wochen Einträgen');
+    location.hash = '#/'; render();
+  });
+}
+
+/* =====================================================================
+   Router, events, boot
+   ===================================================================== */
+const NAV = [['#/', 'Übersicht', 'home', p => p === '/'], ['#/record', 'Erfassen', 'record', p => p.startsWith('/record') || p.startsWith('/lesson')], ['#/classes', 'Klassen', 'classes', p => p.startsWith('/class') || p.startsWith('/student')], ['#/calendar', 'Kalender', 'calendar', p => p.startsWith('/calendar')], ['#/timetable', 'Stundenplan', 'timetable', p => p.startsWith('/timetable')], ['#/settings', 'Einstellungen', 'settings', p => p.startsWith('/settings')]];
+const ROUTES = [
+  [/^\/$/, () => viewDashboard()],
+  [/^\/record$/, () => viewRecord()],
+  [/^\/lesson\/([^/]+)\/(\d{4}-\d{2}-\d{2})\/(\d+)$/, (q, a, b, c) => viewLesson(a, b, c)],
+  [/^\/classes$/, () => viewClasses()],
+  [/^\/class\/([^/]+)$/, (q, id) => viewClass(id, q)],
+  [/^\/student\/([^/]+)$/, (q, id) => viewStudent(id, q)],
+  [/^\/calendar$/, () => viewCalendar()],
+  [/^\/timetable$/, () => viewTimetable()],
+  [/^\/settings$/, () => viewSettings()],
+];
+let lastPath = null;
+function render() {
+  const raw = location.hash.slice(1) || '/';
+  const [path, qs] = raw.split('?');
+  const q = new URLSearchParams(qs || '');
+  const main = $('#main');
+  const active = document.activeElement;
+  const focusId = active && main.contains(active) && active.id ? active.id : null;
+  const y = window.scrollY;
+  let html = notFound();
+  for (const [re, fn] of ROUTES) { const m = path.match(re); if (m) { html = fn(q, ...m.slice(1).map(decodeURIComponent)); break; } }
+  main.innerHTML = html;
+  if (path === lastPath) window.scrollTo(0, y); else window.scrollTo(0, 0);
+  if (path !== lastPath) document.title = (main.querySelector('h1')?.textContent.trim() || 'Klassenbuch') + ' – Klassenbuch';
+  lastPath = path;
+  if (focusId) document.getElementById(focusId)?.focus();
+  $('#nav').querySelectorAll('a[data-nav]').forEach((a, i) => a.classList.toggle('active', NAV[i][3](path)));
+  if (path === '/settings') fillStorageInfo();
+}
+function buildNav() {
+  $('#nav').innerHTML = `<div class="brand">${LOGO}<span>Klassenbuch</span></div>` + NAV.map(([href, label, ic]) => `<a href="${href}" data-nav>${icon(ic)}<span>${label}</span></a>`).join('');
+}
+function applyTheme() {
+  const t = localStorage.getItem('kb-theme');
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+}
+const parseLines = v => [...new Set(v.split(/\r?\n/).map(x => x.trim()).filter(Boolean))];
+
+const ACTIONS = {
+  go: d => { location.hash = d.href; },
+  closeModal: () => closeModal(),
+  print: () => window.print(),
+  newClass: () => openClassForm(),
+  editClass: d => openClassForm(S.classes.get(d.id)),
+  deleteClass: d => deleteClass(d.id),
+  addStudents: d => openAddStudents(d.id),
+  editStudent: d => openStudentForm(S.students.get(d.id)),
+  deleteStudent: d => deleteStudent(d.id),
+  gradeSeries: d => openGradeSeries(d.id),
+  setAtt: d => setAttendance(d.sid, d.status),
+  toggleExcused: d => { const e = S.entries.get(d.id); if (e) { e.excused = !e.excused; save('entries', e); render(); } },
+  toggleForgot: d => toggleForgot(d.sid, d.cat),
+  quickGrade: d => quickGrade(d.sid),
+  quickRemark: d => quickRemark(d.sid, d.pos === '1'),
+  quickNote: d => quickNote(d.sid),
+  editEntry: d => { const e = S.entries.get(d.id); if (e) openEntryEditor(e); },
+  newEntry: d => openEntryEditor(null, d.sid),
+  deleteEntry: d => deleteEntry(d.id),
+  excuse: d => { const e = S.entries.get(d.id); if (e) { e.excused = true; save('entries', e); toast('Als entschuldigt markiert'); render(); } },
+  excuseAll: d => {
+    const list = studentEntries(d.sid).filter(e => e.type === 'attendance' && e.status === 'absent' && !e.excused);
+    list.forEach(e => { e.excused = true; }); saveMany('entries', list);
+    toast(`${list.length} Fehlstunden entschuldigt`, { undo: () => { list.forEach(e => { e.excused = false; }); saveMany('entries', list); render(); } }); render();
+  },
+  markDone: () => { ensureLesson(); toast('Stunde gespeichert'); render(); },
+  toggleCancelled: () => { const l = ensureLesson(); l.cancelled = !l.cancelled; save('lessons', l); render(); },
+  deleteLesson: async () => {
+    const l = findLesson(UI.lesson.classId, UI.lesson.date, UI.lesson.period);
+    if (!l) return;
+    const es = lessonEntries(l.id);
+    if (!await confirmDialog(`Diese Stunde mit Thema und ${es.length} Einträgen löschen?`, { ok: 'Löschen', danger: true })) return;
+    await removeMany('entries', es.map(e => e.id)); remove('lessons', l.id); toast('Stunde gelöscht'); render();
+  },
+  copyAbsences: () => {
+    const { classId, date, period } = UI.lesson;
+    const prev = previousLessonRecord(classId, date, period);
+    if (!prev) return;
+    const l = ensureLesson();
+    const have = new Set(lessonEntries(l.id).filter(e => e.type === 'attendance').map(e => e.studentId));
+    const studs = new Set(studentsOf(classId).map(s => s.id));
+    const src = lessonEntries(prev.id).filter(e => e.type === 'attendance' && e.status === 'absent' && !have.has(e.studentId) && studs.has(e.studentId));
+    src.forEach(e => addLessonEntry(e.studentId, { type: 'attendance', status: 'absent', excused: !!e.excused, minutes: null }));
+    toast(src.length ? `${src.length} ${src.length === 1 ? 'Fehlende:r' : 'Fehlende'} übernommen` : 'Keine Fehlenden zu übernehmen'); render();
+  },
+  calMonth: d => { UI.cal.month = shiftMonth(UI.cal.month, d.dir); UI.cal.day = null; render(); },
+  calDay: d => { UI.cal.day = UI.cal.day === d.day ? null : d.day; render(); },
+  stuMonth: d => { const u = UI.stu[d.sid]; u.month = shiftMonth(u.month, d.dir); render(); },
+  stuDay: d => { const u = UI.stu[d.sid]; u.day = !d.day || u.day === d.day ? null : d.day; clearQuery(); render(); },
+  stuFilter: d => { UI.stu[d.sid].filter = d.filter; clearQuery(); render(); },
+  editSlot: d => openSlotEditor(+d.wd, +d.p),
+  exportJSON: () => exportJSON(),
+  importJSON: () => $('#import-file')?.click(),
+  exportCSV: () => exportCSV(),
+  seedDemo: () => seedDemo(),
+  wipeAll: () => wipeAll(),
+  install: async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; render(); },
+  addPeriod: () => { const ps = S.settings.periods, last = ps[ps.length - 1]; const s = last ? hm(last.end) + 5 : 480; const f = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`; ps.push({ start: f(s), end: f(s + 45) }); saveSettings(); render(); },
+  removePeriod: () => { if (S.settings.periods.length > 1) { S.settings.periods.pop(); saveSettings(); render(); } },
+};
+function clearQuery() { if (location.hash.includes('?')) history.replaceState(null, '', location.hash.split('?')[0]); }
+const CHANGES = {
+  lessonDate: el => { if (el.value) location.hash = lessonHref(UI.lesson.classId, el.value, UI.lesson.period); },
+  lessonPeriod: el => { location.hash = lessonHref(UI.lesson.classId, UI.lesson.date, +el.value); },
+  lessonField: el => { const existed = !!findLesson(UI.lesson.classId, UI.lesson.date, UI.lesson.period); const l = ensureLesson(); l[el.dataset.field] = el.value.trim(); save('lessons', l); if (!existed) render(); },
+  lateMinutes: el => { const e = S.entries.get(el.dataset.id); if (e) { e.minutes = el.value ? +el.value : null; save('entries', e); } },
+  entryType: el => { el.form.dataset.type = el.value; },
+  calClass: el => { UI.cal.classId = el.value; UI.cal.day = null; render(); },
+  theme: el => { el.value === 'auto' ? localStorage.removeItem('kb-theme') : localStorage.setItem('kb-theme', el.value); applyTheme(); },
+  periodTime: el => { S.settings.periods[+el.dataset.i][el.dataset.k] = el.value; saveSettings(); },
+  saturday: el => { S.settings.saturday = el.checked; saveSettings(); },
+  forgotCategories: el => { S.settings.forgotCategories = parseLines(el.value); saveSettings(); toast('Gespeichert'); },
+  gradeTypes: el => { S.settings.gradeTypes = parseLines(el.value).map(l => { const [n, w] = l.split(/[;:]/); const wt = parseFloat(String(w ?? '1').replace(',', '.')); return { name: n.trim(), weight: isNaN(wt) ? 1 : wt }; }).filter(g => g.name); saveSettings(); toast('Gespeichert'); },
+  remarkPos: el => { S.settings.remarkPos = parseLines(el.value); saveSettings(); toast('Gespeichert'); },
+  remarkNeg: el => { S.settings.remarkNeg = parseLines(el.value); saveSettings(); toast('Gespeichert'); },
+  threshold: el => { const v = parseInt(el.value, 10); if (v > 0) { S.settings.thresholds[el.dataset.key] = v; saveSettings(); } },
+  importFile: el => { const f = el.files?.[0]; el.value = ''; if (f) importJSON(f); },
+};
+const SUBMITS = {
+  openLesson: fd => { location.hash = lessonHref(fd.get('classId'), fd.get('date'), +fd.get('period')); },
+};
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-action]');
+  if (!el) return;
+  const fn = ACTIONS[el.dataset.action];
+  if (!fn) return;
+  if (el.tagName === 'BUTTON' && el.type === 'submit' && !el.form) ev.preventDefault();
+  if (el.dataset.action === 'go' && ev.target.closest('a')) return;
+  ev.stopPropagation();
+  fn(el.dataset, el, ev);
+});
+document.addEventListener('keydown', ev => {
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role=button][data-action]')) { ev.preventDefault(); ev.target.click(); }
+});
+document.addEventListener('change', ev => {
+  const el = ev.target.closest('[data-change]');
+  if (el) CHANGES[el.dataset.change]?.(el, ev);
+});
+document.addEventListener('submit', ev => {
+  const f = ev.target;
+  if (f.dataset.submit && SUBMITS[f.dataset.submit]) { ev.preventDefault(); SUBMITS[f.dataset.submit](new FormData(f), f); }
+});
+$('#modal').addEventListener('click', ev => { if (ev.target === ev.currentTarget) closeModal(); });
+
+/* ---------- PWA (manifest & icons generated at runtime, service worker optional) ---------- */
+function makeIcon(size) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d'), s = size / 512;
+  const rr = (X, Y, W, H, R) => { x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); x.fill(); };
+  x.fillStyle = '#2f5d8a'; x.fillRect(0, 0, size, size);
+  x.fillStyle = '#fff'; rr(156 * s, 116 * s, 200 * s, 280 * s, 18 * s);
+  x.fillStyle = '#2f5d8a'; x.fillRect(184 * s, 116 * s, 20 * s, 280 * s);
+  [176, 216, 256].forEach((yy, i) => x.fillRect(228 * s, yy * s, (i === 2 ? 70 : 104) * s, 14 * s));
+  return c.toDataURL('image/png');
+}
+function setupPWA() {
+  if (location.protocol === 'file:') return;
+  try {
+    const startUrl = location.href.split('#')[0];
+    const manifest = { name: 'Klassenbuch', short_name: 'Klassenbuch', description: 'Digitales Klassenbuch – offline, Daten bleiben auf dem Gerät.', lang: 'de', start_url: startUrl, scope: new URL('./', startUrl).href, display: 'standalone', orientation: 'any', background_color: '#f3f5f8', theme_color: '#2f5d8a',
+      icons: [{ src: makeIcon(192), sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: makeIcon(512), sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: makeIcon(512), sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
+    const link = document.createElement('link'); link.rel = 'manifest';
+    link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(link);
+    const apple = document.createElement('link'); apple.rel = 'apple-touch-icon'; apple.href = makeIcon(180); document.head.appendChild(apple);
+  } catch (err) { console.warn('Manifest konnte nicht erzeugt werden', err); }
+  // Offline caching needs a service worker; browsers require it as a separate same-origin file (sw.js).
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* sw.js not deployed – app still works online */ });
+  }
+  window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installPrompt = ev; if (lastPath === '/settings') render(); });
+}
+
+async function init() {
+  applyTheme();
+  buildNav();
+  try {
+    if (!window.indexedDB) throw new Error('IndexedDB wird von diesem Browser nicht unterstützt.');
+    db = await openDB();
+    await loadAll();
+  } catch (err) {
+    $('#main').innerHTML = `<div class="card empty"><h2>Speicher nicht verfügbar</h2><p>${esc(err.message || err)}</p><p class="muted">Im privaten Modus mancher Browser ist lokaler Speicher deaktiviert.</p></div>`;
+    return;
+  }
+  window.addEventListener('hashchange', render);
+  render();
+  setupPWA();
+  setInterval(() => { if (!dlg().open && (lastPath === '/' || lastPath === '/record') && !document.hidden) render(); }, 60000);
+}
+init();
+</script>
+</body>
+</html>
